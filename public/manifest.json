@@ -1,0 +1,17 @@
+{
+  "name": "القرآن الكريم — Quran Tajweed",
+  "short_name": "Quran Tajweed",
+  "description": "Color-coded Tajweed Mushaf with 604 Madinah fonts and on-device AI voice recitation tracking",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

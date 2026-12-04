@@ -1,0 +1,539 @@
+import type { AppThemeId } from "./themes";
+import { APP_THEMES } from "./themes";
+import type { SurahInfo } from "./quranRepository";
+
+export type AppLanguageCode = "system" | "ar" | "en";
+
+export function resolveIsArabic(language: AppLanguageCode): boolean {
+  if (language === "ar") return true;
+  if (language === "en") return false;
+  if (typeof navigator !== "undefined") {
+    return (navigator.language || "ar").toLowerCase().startsWith("ar");
+  }
+  return true;
+}
+
+const ARABIC_DIGITS = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
+
+export function toArabicDigits(num: number | string): string {
+  return String(num).replace(/\d/g, (d) => ARABIC_DIGITS[Number(d)] ?? d);
+}
+
+export const ENGLISH_SURAH_NAMES: readonly string[] = [
+  "Al-Fatihah", "Al-Baqarah", "Ali 'Imran", "An-Nisa", "Al-Ma'idah", "Al-An'am",
+  "Al-A'raf", "Al-Anfal", "At-Tawbah", "Yunus", "Hud", "Yusuf",
+  "Ar-Ra'd", "Ibrahim", "Al-Hijr", "An-Nahl", "Al-Isra", "Al-Kahf",
+  "Maryam", "Taha", "Al-Anbya", "Al-Hajj", "Al-Mu'minun", "An-Nur",
+  "Al-Furqan", "Ash-Shu'ara", "An-Naml", "Al-Qasas", "Al-'Ankabut", "Ar-Rum",
+  "Luqman", "As-Sajdah", "Al-Ahzab", "Saba", "Fatir", "Ya-Sin",
+  "As-Saffat", "Sad", "Az-Zumar", "Ghafir", "Fussilat", "Ash-Shura",
+  "Az-Zukhruf", "Ad-Dukhan", "Al-Jathiyah", "Al-Ahqaf", "Muhammad", "Al-Fath",
+  "Al-Hujurat", "Qaf", "Adh-Dhariyat", "At-Tur", "An-Najm", "Al-Qamar",
+  "Ar-Rahman", "Al-Waqi'ah", "Al-Hadid", "Al-Mujadila", "Al-Hashr", "Al-Mumtahanah",
+  "As-Saf", "Al-Jumu'ah", "Al-Munafiqun", "At-Taghabun", "At-Talaq", "At-Tahrim",
+  "Al-Mulk", "Al-Qalam", "Al-Haqqah", "Al-Ma'arij", "Nuh", "Al-Jinn",
+  "Al-Muzzammil", "Al-Muddaththir", "Al-Qiyamah", "Al-Insan", "Al-Mursalat", "An-Naba",
+  "An-Nazi'at", "'Abasa", "At-Takwir", "Al-Infitar", "Al-Mutaffifin", "Al-Inshiqaq",
+  "Al-Buruj", "At-Tariq", "Al-A'la", "Al-Ghashiyah", "Al-Fajr", "Al-Balad",
+  "Ash-Shams", "Al-Layl", "Ad-Duhaa", "Ash-Sharh", "At-Tin", "Al-'Alaq",
+  "Al-Qadr", "Al-Bayyinah", "Az-Zalzalah", "Al-'Adiyat", "Al-Qari'ah", "At-Takathur",
+  "Al-'Asr", "Al-Humazah", "Al-Fil", "Quraysh", "Al-Ma'un", "Al-Kawthar",
+  "Al-Kafirun", "An-Nasr", "Al-Masad", "Al-Ikhlas", "Al-Falaq", "An-Nas",
+];
+
+export interface TajweedRuleText {
+  title: string;
+  subtitle: string;
+  description: string;
+  example: string;
+}
+
+export interface AppStrings {
+  isArabic: boolean;
+  appTitle: string;
+  subtitleTajweed: string;
+  subtitleNormal: string;
+  fridayKahfTitle: string;
+  fridayKahfSubtitle: string;
+  readNowArrow: string;
+  continueReadingPrefix: (name: string) => string;
+  continueSubtext: (page: number, verse: number) => string;
+  continueArrow: string;
+  searchPlaceholder: string;
+  surahsTabTitle: (count: number) => string;
+  bookmarksTabTitle: (count: number) => string;
+  surahTitlePrefix: (name: string) => string;
+  meccanLabel: string;
+  medinanLabel: string;
+  versesAndPageMeta: (count: number, startPage: number) => string;
+  pageShort: (page: number) => string;
+  matchingSurahsTitle: (count: number) => string;
+  matchingVersesTitle: (count: number, capped: boolean) => string;
+  noSearchResults: string;
+  searchVerseHeader: (sid: number, name: string, vnum: number) => string;
+  searchVerseMeta: (page: number, juz: number) => string;
+  noBookmarksTitle: string;
+  noBookmarksHint: string;
+  bookmarkItemTitle: (name: string, verse: number) => string;
+  removeLabel: string;
+  surahStartLabel: string;
+  surahEndLabel: string;
+  prevSurahButton: (prevName: string) => string;
+  nextSurahButton: (nextName: string) => string;
+  surahsBackButton: string;
+  readerTopSurahTitle: (id: number, name: string) => string;
+  readerTopSubinfo: (page: number, juz: number, verse: number) => string;
+  autoScrollPause: string;
+  autoScrollStart: string;
+  speedLabel: (speed: string) => string;
+  ayahModalTitle: (name: string, verse: number) => string;
+  removeBookmarkAction: string;
+  saveBookmarkAction: string;
+  quickJumpTitle: string;
+  quickJumpFilterPlaceholder: string;
+  verseNumberLabel: (v: number) => string;
+  openSurahStart: (name: string) => string;
+  settingsTitle: string;
+  settingsSubtitle: string;
+  languageSectionTitle: string;
+  langSystem: string;
+  langArabic: string;
+  langEnglish: string;
+  appearanceSectionTitle: string;
+  mushafSectionTitle: string;
+  tajweedModeTitle: string;
+  tajweedModeDesc: string;
+  normalModeTitle: string;
+  normalModeDesc: string;
+  tajweedGuideButton: string;
+  viewArrow: string;
+  fontSizeTitle: string;
+  fontSizeUnit: (pt: number) => string;
+  autoScrollSpeedTitle: string;
+  keepScreenOnTitle: string;
+  keepScreenOnDesc: string;
+  enabledBadge: string;
+  supportSectionTitle: string;
+  buyMeACoffeeTitle: string;
+  buyMeACoffeeSubtitle: string;
+  saveAndBackButton: string;
+  tajweedGuideHeader: string;
+  tajweedGuideSubheader: string;
+  closeGuideButton: string;
+  tajweedRules: TajweedRuleText[];
+  bookmarkAddedToast: string;
+  bookmarkRemovedToast: string;
+  themeTitle: (theme: AppThemeId) => string;
+  themeDesc: (theme: AppThemeId) => string;
+  voiceSectionTitle: string;
+  voiceFollowTitle: string;
+  voiceFollowDesc: string;
+  voiceMistakesTitle: string;
+  voiceMistakesDesc: string;
+  voiceModelTitle: string;
+  voiceModelOfflineDesc: string;
+  voiceModelReady: string;
+  voiceModelRequiredHint: string;
+  voiceNoInternetError: string;
+  voiceDownloadFailedError: string;
+  voiceModelDownloadBtn: string;
+  voiceModelDownloading: (pct: number) => string;
+  voiceModelCancelBtn: string;
+  voiceModelDeleteBtn: string;
+  voiceStartBtn: string;
+  voiceStopBtn: string;
+  voiceInitializing: string;
+  voiceListening: string;
+  voiceTrackingAyah: (ayah: number) => string;
+  voiceMicPermissionRequired: string;
+  voiceDownloadFirstToast: string;
+  voiceMistakeLabel: (cls: string) => string;
+  voiceMistakesCount: (n: number) => string;
+  voiceClearMistakes: string;
+  voiceHighlightOpacityTitle: string;
+  voiceVibrateToggleTitle: string;
+  voiceVibrateToggleDesc: string;
+  voiceVibrateStrengthTitle: string;
+  voiceLegendTrack: string;
+  voiceLegendSkip: string;
+  voiceLegendWrong: string;
+  directReciteBtn: string;
+  directReciteListening: string;
+  directReciteStarting: string;
+  backupSectionTitle: string;
+  backupSectionDesc: string;
+  backupExportBtn: string;
+  backupImportBtn: string;
+  backupExportSuccessToast: string;
+  backupExportErrorToast: string;
+  backupImportSuccessToast: (count: number) => string;
+  backupImportErrorToast: string;
+  privacyPolicyTitle: string;
+  privacyPolicyDesc: string;
+  privacyPolicyOpenBtn: string;
+  fullscreenEnterBtn: string;
+  fullscreenExitBtn: string;
+  formatNumber: (num: number) => string;
+  surahName: (surah: SurahInfo) => string;
+}
+
+export const ArabicStrings: AppStrings = {
+  isArabic: true,
+  appTitle: "القرآن الكريم",
+  subtitleTajweed: "مصحف التجويد الملون • القراءة المستمرة",
+  subtitleNormal: "المصحف الشريف (لون موحد) • القراءة المستمرة",
+  fridayKahfTitle: "يوم الجمعة • اقرأ سورة الكهف",
+  fridayKahfSubtitle: "«نورٌ ما بين الجمعتين» • اضغط للقراءة الآن",
+  readNowArrow: "قراءة ◀",
+  continueReadingPrefix: (name) => `إكمال القراءة: سورة ${name}`,
+  continueSubtext: (page, verse) => `صفحة ${toArabicDigits(page)} • آية ${toArabicDigits(verse)}`,
+  continueArrow: "متابعة ◀",
+  searchPlaceholder: "ابحث باسم السورة، رقم الصفحة، أو نص الآية (مثال: الكرسي، ٢:٢٥٥)...",
+  surahsTabTitle: (count) => `سور القرآن (${toArabicDigits(count)})`,
+  bookmarksTabTitle: (count) => `العلامات المرجعية (${toArabicDigits(count)})`,
+  surahTitlePrefix: (name) => `سورة ${name}`,
+  meccanLabel: "مكية",
+  medinanLabel: "مدنية",
+  versesAndPageMeta: (count) => `آياتها: ${toArabicDigits(count)}`,
+  pageShort: (page) => `ص ${toArabicDigits(page)}`,
+  matchingSurahsTitle: (count) => `السور المطابقة (${toArabicDigits(count)})`,
+  matchingVersesTitle: (count, capped) => `الآيات المطابقة (${toArabicDigits(count)}${capped ? "+" : ""})`,
+  noSearchResults: "لا توجد نتائج مطابقة للبحث",
+  searchVerseHeader: (sid, name, vnum) => `${toArabicDigits(sid)}. سورة ${name} • آية ${toArabicDigits(vnum)}`,
+  searchVerseMeta: (page, juz) => `الصفحة ${toArabicDigits(page)} • الجزء ${toArabicDigits(juz)}`,
+  noBookmarksTitle: "لا توجد علامات مرجعية محفوظة حالياً",
+  noBookmarksHint: "اضغط على رقم أي آية أو اضغط مطولاً على الآية أثناء القراءة لحفظها هنا.",
+  bookmarkItemTitle: (name, verse) => `سورة ${name} • الآية ${toArabicDigits(verse)}`,
+  removeLabel: "حذف",
+  surahStartLabel: "بداية المصحف",
+  surahEndLabel: "نهاية المصحف",
+  prevSurahButton: (prevName) => `▶  السابقة: ${prevName}`,
+  nextSurahButton: (nextName) => `التالية: ${nextName}  ◀`,
+  surahsBackButton: "السور",
+  readerTopSurahTitle: (id, name) => `${toArabicDigits(id)}. سورة ${name}`,
+  readerTopSubinfo: (page, juz, verse) =>
+    `صفحة ${toArabicDigits(page)} • جزء ${toArabicDigits(juz)} • آية ${toArabicDigits(verse)}`,
+  autoScrollPause: "⏸ إيقاف",
+  autoScrollStart: "▼ نزول تلقائي",
+  speedLabel: (speed) => `السرعة ${speed}`,
+  ayahModalTitle: (name, verse) => `سورة ${name} • آية ${toArabicDigits(verse)}`,
+  removeBookmarkAction: "إزالة العلامة المرجعية ✕",
+  saveBookmarkAction: "حفظ علامة مرجعية 🔖",
+  quickJumpTitle: "الانتقال السريع للسورة والآية",
+  quickJumpFilterPlaceholder: "تصفية السور بالاسم أو الرقم...",
+  verseNumberLabel: (v) => `آية ${toArabicDigits(v)}`,
+  openSurahStart: (name) => `فتح بداية سورة ${name}`,
+  settingsTitle: "الإعدادات والمظهر",
+  settingsSubtitle: "اللغة، المظهر، نمط المصحف والخط",
+  languageSectionTitle: "لغة التطبيق",
+  langSystem: "النظام (تلقائي)",
+  langArabic: "العربية",
+  langEnglish: "English",
+  appearanceSectionTitle: "سمة التطبيق وألوان القراءة",
+  mushafSectionTitle: "المصحف والقراءة",
+  tajweedModeTitle: "مصحف التجويد الملون",
+  tajweedModeDesc: "تلوين الحروف وفق أحكام التجويد السبعة",
+  normalModeTitle: "المصحف العادي",
+  normalModeDesc: "لون واحد موحد لكافة الحروف",
+  tajweedGuideButton: "دليل ألوان أحكام التجويد",
+  viewArrow: "عرض ◀",
+  fontSizeTitle: "حجم خط الآيات (Aa)",
+  fontSizeUnit: (pt) => `${toArabicDigits(pt)} نقطة`,
+  autoScrollSpeedTitle: "سرعة النزول التلقائي",
+  keepScreenOnTitle: "إبقاء الشاشة مضاءة دائماً",
+  keepScreenOnDesc: "مفعل تلقائياً أثناء التلاوة",
+  enabledBadge: "مفعل ✓",
+  supportSectionTitle: "الدعم والمساهمة",
+  buyMeACoffeeTitle: "ادعم المطور (Buy Me a Coffee)",
+  buyMeACoffeeSubtitle: "buymeacoffee.com/ksa402",
+  saveAndBackButton: "تم الحفظ والرجوع",
+  tajweedGuideHeader: "دليل ألوان أحكام التجويد",
+  tajweedGuideSubheader: "الأحكام السبعة المعتمدة في مصاحف التجويد",
+  closeGuideButton: "إغلاق الدليل",
+  tajweedRules: [
+    {
+      title: "المد اللازم (٦ حركات)",
+      subtitle: "أحمر داكن • أطول المدود",
+      description: "المد اللازم الكلمي والحرفي، المثقل والمخفف.",
+      example: "مثل: الحَاقَّةُ، دَابَّةٍ، الٓمٓ، قٓ",
+    },
+    {
+      title: "المد الواجب والمنفصل (٤ أو ٥ حركات)",
+      subtitle: "برتقالي • مد متصل ومنفصل",
+      description: "المد المتصل والمد المنفصل ومد الصلة الكبرى.",
+      example: "مثل: جَآءَ، سُوٓءَ، بِمَآ أُنزِلَ، أَنفُسَكُمْ",
+    },
+    {
+      title: "المد الجائز والبدل والصلة (٢ أو ٤ أو ٦ حركات)",
+      subtitle: "وردي • عارض وبدل ولين",
+      description: "المد العارض للسكون، ومد البدل، ومد اللين.",
+      example: "مثل: الرَّحِيمِ، ءَامَنُوا، إِيمَانًا، خَوْفٍ",
+    },
+    {
+      title: "الغنة والإخفاء والإقلاب (حركتان)",
+      subtitle: "أخضر • غنن ونون ساكنة وتنوين",
+      description: "الإخفاء الحقيقي، والإقلاب، والإدغام بغنة، والميم المشددة.",
+      example: "مثل: مَن يَقُولُ، مِن بَعْدِ، كُنتُمْ، إِنسَانٌ",
+    },
+    {
+      title: "القلقلة (ق - ط - ب - ج - د)",
+      subtitle: "أزرق • حروف قطب جد عند السكون",
+      description: "قلقلة صغرى في وسط الكلمة، وقلقلة كبرى عند الوقف.",
+      example: "مثل: الفَلَقِ، يَقْطَعُونَ، أَحَدْ، مُحِيطٌ",
+    },
+    {
+      title: "التفخيم",
+      subtitle: "سماوي • الحروف المفخمة",
+      description: "تفخيم حرف الراء، ولام لفظ الجلالة، وأحرف الاستعلاء (خُصَّ ضَغْطٍ قِظْ).",
+      example: "مثل: ٱللَّهَ، قَالُوا، غَفُورٌ، خَالِدِينَ",
+    },
+    {
+      title: "الحروف التي لا تُلفظ (ساقطة)",
+      subtitle: "رمادي • لا صوت لها عند التلاوة",
+      description: "همزة الوصل عند الوصل، واللام الشمسية، وحروف الإدغام الكامل.",
+      example: "مثل: ٱلشَّمْسِ، مِّن رَّبِّهِمْ، قَالُوا۟ ٱدْعُ",
+    },
+  ],
+  bookmarkAddedToast: "تم حفظ الآية الكريمة في العلامات المرجعية",
+  bookmarkRemovedToast: "تمت إزالة العلامة المرجعية",
+  themeTitle: (theme) => APP_THEMES.find((t) => t.id === theme)?.titleArabic ?? theme,
+  themeDesc: (theme) => APP_THEMES.find((t) => t.id === theme)?.descriptionArabic ?? "",
+  voiceSectionTitle: "متابعة التلاوة بالصوت (ذكاء اصطناعي محلي)",
+  voiceFollowTitle: "التمرير بالصوت بدلاً من النزول التلقائي",
+  voiceFollowDesc: "ينزل المصحف تلقائياً مع قراءتك كلمة بكلمة بناءً على صوتك فقط",
+  voiceMistakesTitle: "تنبيهات أخطاء القراءة والتجاوز",
+  voiceMistakesDesc: "إظهار تنبيه عند الخطأ في كلمة أو تجاوز كلمة أو آية",
+  voiceModelTitle: "نموذج تتبع القراءة بدون اتصال (Tilawa v2 • 65 MB)",
+  voiceModelOfflineDesc: "يُحمَّل لمرة واحدة فقط، وبعدها يعمل محلياً بالكامل لتتبع قراءتك وتمرير المصحف بدون إنترنت.",
+  voiceModelReady: "محمّل وجاهز — يعمل محلياً بالكامل بدون اتصال بالإنترنت ✓",
+  voiceModelRequiredHint: "قم بتحميل النموذج المحلي أولاً لتفعيل التتبع بالصوت تلقائياً",
+  voiceNoInternetError: "لا يوجد اتصال بالإنترنت. يرجى الاتصال بالإنترنت لتحميل النموذج لمرة واحدة فقط.",
+  voiceDownloadFailedError: "تعذّر تحميل النموذج. يرجى المحاولة مرة أخرى.",
+  voiceModelDownloadBtn: "تحميل النموذج المحلي (65 MB)",
+  voiceModelDownloading: (pct) => `جاري التحميل... ${toArabicDigits(pct)}%`,
+  voiceModelCancelBtn: "إلغاء",
+  voiceModelDeleteBtn: "حذف",
+  voiceStartBtn: "🎙 متابعة بالصوت",
+  voiceStopBtn: "⏹ إيقاف المتابعة",
+  voiceInitializing: "جاري تشغيل النموذج المحلي...",
+  voiceListening: "يستمع لتلاوتك...",
+  voiceTrackingAyah: (ayah) => `متابعة الآية ${toArabicDigits(ayah)}`,
+  voiceMicPermissionRequired: "يلزم السماح باستخدام الميكروفون لمتابعة التلاوة بالصوت",
+  voiceDownloadFirstToast: "جاري تحميل النموذج المحلي (65 MB) لأول مرة...",
+  voiceMistakeLabel: (cls) => {
+    switch (cls) {
+      case "wrong_word": return "كلمة خاطئة";
+      case "omitted_word": return "كلمة متجاوزة";
+      case "added_word": return "كلمة زائدة";
+      case "skipped_passage": return "تجاوز آيات";
+      default: return "تنبيه قراءة";
+    }
+  },
+  voiceMistakesCount: (n) => `تنبيهات: ${toArabicDigits(n)}`,
+  voiceClearMistakes: "مسح",
+  voiceHighlightOpacityTitle: "شفافية التظليل (المتتبع والأخطاء)",
+  voiceVibrateToggleTitle: "اهتزاز عند الخطأ أو التجاوز",
+  voiceVibrateToggleDesc: "يهتز الجهاز تلقائياً عند نطق كلمة خطأ أو تجاوز كلمة أو آية",
+  voiceVibrateStrengthTitle: "قوة الاهتزاز",
+  voiceLegendTrack: "موضع القراءة",
+  voiceLegendSkip: "تجاوز",
+  voiceLegendWrong: "خطأ",
+  directReciteBtn: "🎙 قراءة مباشرة",
+  directReciteListening: "⏹ يستمع...",
+  directReciteStarting: "جاري التشغيل...",
+  backupSectionTitle: "سجل القراءة والنسخ الاحتياطي (XML)",
+  backupSectionDesc: "حمّل موضع آخر قراءة وجميع العلامات المرجعية كملف XML بتاريخ ووقت الحفظ، أو استعدها في أي وقت.",
+  backupExportBtn: "تحميل السجل (XML)",
+  backupImportBtn: "استعادة من XML",
+  backupExportSuccessToast: "تم حفظ سجل القراءة والعلامات المرجعية كملف XML بنجاح",
+  backupExportErrorToast: "تعذّر حفظ ملف XML",
+  backupImportSuccessToast: (count) => `تمت استعادة سجل القراءة (${toArabicDigits(count)} علامة مرجعية)`,
+  backupImportErrorToast: "تعذّرت قراءة ملف XML أو أن الملف غير صالح",
+  privacyPolicyTitle: "الخصوصية والسياسات",
+  privacyPolicyDesc: "لا يجمع التطبيق أي بيانات شخصية أو صوتية — يعمل تتبع التلاوة محلياً بالكامل على جهازك بدون إعلانات أو تتبع.",
+  privacyPolicyOpenBtn: "عرض سياسة الخصوصية",
+  fullscreenEnterBtn: "⛶ ملء الشاشة",
+  fullscreenExitBtn: "⛶ إنهاء ملء الشاشة",
+  formatNumber: (num) => toArabicDigits(num),
+  surahName: (surah) => surah.nameArabic,
+};
+
+export const EnglishStrings: AppStrings = {
+  isArabic: false,
+  appTitle: "The Noble Quran",
+  subtitleTajweed: "Color-Coded Tajweed • Continuous Reading",
+  subtitleNormal: "Standard Mushaf (Monochrome) • Continuous Reading",
+  fridayKahfTitle: "Friday • Read Surah Al-Kahf",
+  fridayKahfSubtitle: "«A light between the two Fridays» • Tap to read now",
+  readNowArrow: "Read ▶",
+  continueReadingPrefix: (name) => `Continue Reading: ${name}`,
+  continueSubtext: (page, verse) => `Page ${page} • Ayah ${verse}`,
+  continueArrow: "Resume ▶",
+  searchPlaceholder: "Search by Surah name, page number, or Ayah text (e.g. 2:255)...",
+  surahsTabTitle: (count) => `Surahs (${count})`,
+  bookmarksTabTitle: (count) => `Bookmarks (${count})`,
+  surahTitlePrefix: (name) => name,
+  meccanLabel: "Meccan",
+  medinanLabel: "Medinan",
+  versesAndPageMeta: (count) => `${count} Ayahs`,
+  pageShort: (page) => `p. ${page}`,
+  matchingSurahsTitle: (count) => `Matching Surahs (${count})`,
+  matchingVersesTitle: (count, capped) => `Matching Ayahs (${count}${capped ? "+" : ""})`,
+  noSearchResults: "No matching results found",
+  searchVerseHeader: (sid, name, vnum) => `${sid}. ${name} • Ayah ${vnum}`,
+  searchVerseMeta: (page, juz) => `Page ${page} • Juz ${juz}`,
+  noBookmarksTitle: "No saved bookmarks yet",
+  noBookmarksHint: "Tap any Ayah number or long-press an Ayah while reading to save it here.",
+  bookmarkItemTitle: (name, verse) => `${name} • Ayah ${verse}`,
+  removeLabel: "Remove",
+  surahStartLabel: "Start of Mushaf",
+  surahEndLabel: "End of Mushaf",
+  prevSurahButton: (prevName) => `◀  Prev: ${prevName}`,
+  nextSurahButton: (nextName) => `Next: ${nextName}  ▶`,
+  surahsBackButton: "Surahs",
+  readerTopSurahTitle: (id, name) => `${id}. ${name}`,
+  readerTopSubinfo: (page, juz, verse) => `Page ${page} • Juz ${juz} • Ayah ${verse}`,
+  autoScrollPause: "⏸ Pause",
+  autoScrollStart: "▼ Auto-Scroll",
+  speedLabel: (speed) => `Speed ${speed}`,
+  ayahModalTitle: (name, verse) => `${name} • Ayah ${verse}`,
+  removeBookmarkAction: "Remove Bookmark ✕",
+  saveBookmarkAction: "Save Bookmark 🔖",
+  quickJumpTitle: "Quick Jump to Surah & Ayah",
+  quickJumpFilterPlaceholder: "Filter Surahs by name or number...",
+  verseNumberLabel: (v) => `Ayah ${v}`,
+  openSurahStart: (name) => `Open start of ${name}`,
+  settingsTitle: "Settings & Appearance",
+  settingsSubtitle: "Language, Theme, Mushaf style & Font",
+  languageSectionTitle: "App Language",
+  langSystem: "System",
+  langArabic: "العربية",
+  langEnglish: "English",
+  appearanceSectionTitle: "Theme & Reading Colors",
+  mushafSectionTitle: "Mushaf & Reading",
+  tajweedModeTitle: "Color-Coded Tajweed",
+  tajweedModeDesc: "Color letters by the 7 Tajweed rules",
+  normalModeTitle: "Standard Mushaf",
+  normalModeDesc: "Uniform single color for all text",
+  tajweedGuideButton: "Tajweed Color Guide",
+  viewArrow: "View ▶",
+  fontSizeTitle: "Ayah Font Size (Aa)",
+  fontSizeUnit: (pt) => `${pt} pt`,
+  autoScrollSpeedTitle: "Auto-Scroll Speed",
+  keepScreenOnTitle: "Keep Screen Always On",
+  keepScreenOnDesc: "Enabled automatically while reading",
+  enabledBadge: "Active ✓",
+  supportSectionTitle: "Support",
+  buyMeACoffeeTitle: "Support Developer (Buy Me a Coffee)",
+  buyMeACoffeeSubtitle: "buymeacoffee.com/ksa402",
+  saveAndBackButton: "Save & Close",
+  tajweedGuideHeader: "Tajweed Color Guide",
+  tajweedGuideSubheader: "The 7 standard color-coded Tajweed rules",
+  closeGuideButton: "Close Guide",
+  tajweedRules: [
+    {
+      title: "Madd Lazim (6 counts)",
+      subtitle: "Deep Red • Longest elongation",
+      description: "Necessary word & letter elongation (heavy and light).",
+      example: "e.g.: الحَاقَّةُ، دَابَّةٍ، الٓمٓ، قٓ",
+    },
+    {
+      title: "Madd Wajib & Munfasil (4–5 counts)",
+      subtitle: "Orange • Connected & separated elongation",
+      description: "Obligatory connected, permissible separated, and major Silah.",
+      example: "e.g.: جَآءَ، سُوٓءَ، بِمَآ أُنزِلَ، أَنفُسَكُمْ",
+    },
+    {
+      title: "Madd Jaiz, Badal & Silah (2, 4, or 6 counts)",
+      subtitle: "Pink • Temporary, substitute & soft",
+      description: "Elongation due to pause, substitute Madd, and Leen.",
+      example: "e.g.: الرَّحِيمِ، ءَامَنُوا، إِيمَانًا، خَوْفٍ",
+    },
+    {
+      title: "Ghunnah, Ikhfaa & Iqlab (2 counts)",
+      subtitle: "Green • Nasalization & Noon Sakinah",
+      description: "Concealment, conversion, Idgham with Ghunnah, and doubled Meem.",
+      example: "e.g.: مَن يَقُولُ، مِن بَعْدِ، كُنتُمْ، إِنسَانٌ",
+    },
+    {
+      title: "Qalqalah (ق - ط - ب - ج - د)",
+      subtitle: "Blue • Echoing consonant on Sukoon",
+      description: "Minor Qalqalah mid-word and major Qalqalah when stopping.",
+      example: "e.g.: الفَلَقِ، يَقْطَعُونَ، أَحَدْ، مُحِيطٌ",
+    },
+    {
+      title: "Tafkheem (Heavy Letters)",
+      subtitle: "Cyan • Emphatic pronunciation",
+      description: "Heavy Raa, Lam in Allah's name, and elevated letters (خص ضغط قظ).",
+      example: "e.g.: ٱللَّهَ، قَالُوا، غَفُورٌ، خَالِدِينَ",
+    },
+    {
+      title: "Silent / Unpronounced Letters",
+      subtitle: "Grey • Not pronounced when connecting",
+      description: "Hamzat Al-Wasl in flow, Lam Shamsiyyah, and complete Idgham.",
+      example: "e.g.: ٱلشَّمْسِ، مِّن رَّبِّهِمْ، قَالُوا۟ ٱدْعُ",
+    },
+  ],
+  bookmarkAddedToast: "Ayah saved to bookmarks",
+  bookmarkRemovedToast: "Bookmark removed",
+  themeTitle: (theme) => APP_THEMES.find((t) => t.id === theme)?.titleEnglish ?? theme,
+  themeDesc: (theme) => APP_THEMES.find((t) => t.id === theme)?.descriptionEnglish ?? "",
+  voiceSectionTitle: "AI Voice Recitation Tracking (Offline)",
+  voiceFollowTitle: "Voice-Driven Scrolling",
+  voiceFollowDesc: "Scrolls automatically with your voice word-by-word instead of fixed speed",
+  voiceMistakesTitle: "Highlight Reading Mistakes",
+  voiceMistakesDesc: "Alert on wrong, skipped, or extra words while reciting",
+  voiceModelTitle: "Offline Recitation Tracking Model (Tilawa v2 • 65 MB)",
+  voiceModelOfflineDesc: "Downloaded once, then runs 100% offline on your device to follow your voice without internet.",
+  voiceModelReady: "Downloaded & ready — works 100% offline ✓",
+  voiceModelRequiredHint: "Download the offline model first to enable voice tracking",
+  voiceNoInternetError: "No internet connection. Please connect once to download the offline model.",
+  voiceDownloadFailedError: "Download failed. Please check your connection and try again.",
+  voiceModelDownloadBtn: "Download Offline Model (65 MB)",
+  voiceModelDownloading: (pct) => `Downloading... ${pct}%`,
+  voiceModelCancelBtn: "Cancel",
+  voiceModelDeleteBtn: "Delete",
+  voiceStartBtn: "🎙 Voice Follow",
+  voiceStopBtn: "⏹ Stop Voice",
+  voiceInitializing: "Loading local AI model...",
+  voiceListening: "Listening to recitation...",
+  voiceTrackingAyah: (ayah) => `Following Ayah ${ayah}`,
+  voiceMicPermissionRequired: "Microphone permission is required for voice tracking",
+  voiceDownloadFirstToast: "Downloading local AI model (65 MB) for first use...",
+  voiceMistakeLabel: (cls) => {
+    switch (cls) {
+      case "wrong_word": return "Wrong word";
+      case "omitted_word": return "Skipped word";
+      case "added_word": return "Extra word";
+      case "skipped_passage": return "Skipped passage";
+      default: return "Recitation alert";
+    }
+  },
+  voiceMistakesCount: (n) => `Alerts: ${n}`,
+  voiceClearMistakes: "Clear",
+  voiceHighlightOpacityTitle: "Highlight Opacity (Tracker & Alerts)",
+  voiceVibrateToggleTitle: "Vibrate on Mistake or Skip",
+  voiceVibrateToggleDesc: "Gently vibrate when a word is mispronounced or skipped",
+  voiceVibrateStrengthTitle: "Vibration Strength",
+  voiceLegendTrack: "Reading",
+  voiceLegendSkip: "Skipped",
+  voiceLegendWrong: "Mistake",
+  directReciteBtn: "🎙 Recite",
+  directReciteListening: "⏹ Listening...",
+  directReciteStarting: "Starting...",
+  backupSectionTitle: "Reading History Backup (XML)",
+  backupSectionDesc: "Export your last reading position and all bookmarks as a timestamped XML file, or restore a saved backup.",
+  backupExportBtn: "Export XML",
+  backupImportBtn: "Restore XML",
+  backupExportSuccessToast: "Reading history & bookmarks saved as XML",
+  backupExportErrorToast: "Failed to save XML backup",
+  backupImportSuccessToast: (count) => `Reading history restored (${count} bookmarks)`,
+  backupImportErrorToast: "Invalid or unreadable XML backup file",
+  privacyPolicyTitle: "Privacy & Policies",
+  privacyPolicyDesc: "Zero personal data collection. Voice tracking runs 100% on-device with no ads, tracking, or audio uploads.",
+  privacyPolicyOpenBtn: "View Privacy Policy",
+  fullscreenEnterBtn: "⛶ Fullscreen",
+  fullscreenExitBtn: "⛶ Exit Fullscreen",
+  formatNumber: (num) => String(num),
+  surahName: (surah) => ENGLISH_SURAH_NAMES[surah.id - 1] ?? surah.nameArabic,
+};

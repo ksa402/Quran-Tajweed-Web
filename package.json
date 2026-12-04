@@ -1,0 +1,26 @@
+{
+  "name": "quran-tajweed-web",
+  "private": true,
+  "version": "2.7.2",
+  "type": "module",
+  "description": "Quran Tajweed — Web-native edition with 604 Madinah Mushaf fonts, color-coded Tajweed, and on-device Tilawa v2 AI voice recitation tracking",
+  "scripts": {
+    "copy-ort": "node -e \"const fs=require('fs'),p=require('path');const src='node_modules/onnxruntime-web/dist',dst='public/ort';fs.mkdirSync(dst,{recursive:true});for(const f of fs.readdirSync(src))if(/^ort-wasm.*\\.(wasm|mjs)$/.test(f))fs.copyFileSync(p.join(src,f),p.join(dst,f));\"",
+    "postinstall": "npm run copy-ort",
+    "dev": "vite",
+    "build": "npm run copy-ort && tsc -b && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "onnxruntime-web": "^1.21.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.3",
+    "vite": "^6.2.0"
+  }
+}
