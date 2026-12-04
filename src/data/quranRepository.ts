@@ -50,7 +50,7 @@ export interface LastReadPosition {
 }
 
 const STORAGE_PREFIX = "quran_tajweed_web_";
-const APP_VERSION = "2.10.5";
+const APP_VERSION = "2.10.6";
 const TOMBSTONE_MAX_AGE_MS = 90 * 24 * 3600 * 1000;
 const BASE_URL = import.meta.env.BASE_URL;
 

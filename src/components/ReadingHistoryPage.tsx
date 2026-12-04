@@ -54,7 +54,7 @@ export const ReadingHistoryPage: React.FC<Props> = ({ strings, colors, refreshKe
   const rows = useMemo(() => {
     let last = "";
     return sessions.map((s: HistoryRow) => {
-      const k = dayKey(s.startMs);
+      const k = dayKey(s.lastMs);
       let header: string | null = null;
       if (k !== last) {
         last = k;
@@ -63,7 +63,7 @@ export const ReadingHistoryPage: React.FC<Props> = ({ strings, colors, refreshKe
             ? strings.historyToday
             : k === yesterday
               ? strings.historyYesterday
-              : new Date(s.startMs).toLocaleDateString(locale, { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+              : new Date(s.lastMs).toLocaleDateString(locale, { weekday: "long", year: "numeric", month: "long", day: "numeric" });
       }
       return { s, header };
     });
@@ -240,7 +240,7 @@ export const ReadingHistoryPage: React.FC<Props> = ({ strings, colors, refreshKe
                           </div>
                         )}
                       </div>
-                      <div style={{ color: colors.textSubtle, fontSize: 12, whiteSpace: "nowrap" }}>{timeText(s.startMs)}</div>
+                      <div style={{ color: colors.textSubtle, fontSize: 12, whiteSpace: "nowrap" }}>{timeText(s.lastMs)}</div>
                       <button
                         aria-label={strings.historyDelete}
                         title={strings.historyDelete}

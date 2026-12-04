@@ -58,6 +58,8 @@ export interface HistoryRow {
   endMs: number;
   sources: string[];
   parts: ReadingSession[];
+  /** When the most recent of the joined readings happened (where the reader stopped last). */
+  lastMs: number;
 }
 
 export const MIN_DWELL_MS = 3_000;
@@ -182,12 +184,13 @@ export function group(sessions: ReadingSession[]): HistoryRow[] {
           endMs: Math.max(c.endMs, s.endMs),
           sources: s.src && !c.sources.includes(s.src) ? [...c.sources, s.src] : c.sources,
           parts: [...c.parts, s],
+          lastMs: Math.max(c.lastMs, s.startMs),
         };
       } else {
-        open.push({ ids: [s.id], surah: s.surah, from: s.from, to: s.to, startMs: s.startMs, endMs: s.endMs, sources: s.src ? [s.src] : [], parts: [s] });
+        open.push({ ids: [s.id], surah: s.surah, from: s.from, to: s.to, startMs: s.startMs, endMs: s.endMs, sources: s.src ? [s.src] : [], parts: [s], lastMs: s.startMs });
       }
     }
     rows.push(...open);
   }
-  return rows.sort((a, b) => b.startMs - a.startMs);
+  return rows.sort((a, b) => b.lastMs - a.lastMs);
 }
