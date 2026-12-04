@@ -51,8 +51,14 @@ export interface TilawaUiState {
   engineError: string | null;
 }
 
-const FULL_MODEL_URL =
-  "https://tilawa.dev/v2/models/tilawa-v2-full-c16-l128-int8/1/model.onnx";
+/**
+ * Where the model comes from, in order: this site's own copy (a mirror of the Tilawa model, CC BY 4.0, put next to the
+ * site when it is deployed from GitHub), then the Tilawa server. A source that fails or gives a wrong file is skipped.
+ */
+const FULL_MODEL_URLS = [
+  `${import.meta.env.BASE_URL}model/tilawa-v2-full-c16-l128-int8-v1.onnx`,
+  "https://tilawa.dev/v2/models/tilawa-v2-full-c16-l128-int8/1/model.onnx",
+];
 const FULL_MODEL_CACHE_KEY = "https://tilawa.models/tilawa-v2-full-c16-l128-int8-v1.onnx";
 const FULL_MODEL_BYTES = 67_805_289;
 const FULL_MODEL_SHA256 =
@@ -192,41 +198,55 @@ class TilawaWebEngine {
     }));
 
     try {
-      const resp = await fetch(FULL_MODEL_URL, { signal: abort.signal });
-      if (!resp.ok) {
-        throw new Error(`HTTP ${resp.status}`);
-      }
-      const totalBytes = Number(resp.headers.get("content-length")) || FULL_MODEL_BYTES;
-      const reader = resp.body?.getReader();
-      if (!reader) {
-        throw new Error("Streaming not supported");
-      }
+      // Try each source in turn (with a few retries each); the first one that gives the right file wins.
+      let fullBytes: Uint8Array<ArrayBuffer> | null = null;
+      let lastErr: unknown = null;
+      for (const url of FULL_MODEL_URLS) {
+        for (let attempt = 1; attempt <= 3 && !fullBytes; attempt++) {
+          try {
+            const resp = await fetch(url, { signal: abort.signal });
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            const ctype = resp.headers.get("content-type") ?? "";
+            if (ctype.includes("text/html")) throw new Error("Not a model file"); // e.g. a dev server answering with the page
+            const totalBytes = Number(resp.headers.get("content-length")) || FULL_MODEL_BYTES;
+            const reader = resp.body?.getReader();
+            if (!reader) throw new Error("Streaming not supported");
 
-      const chunks: Uint8Array[] = [];
-      let received = 0;
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        if (value) {
-          chunks.push(value);
-          received += value.byteLength;
-          const fraction = Math.max(0, Math.min(1, received / totalBytes));
-          this.updateState((s) => ({ ...s, downloadProgress: fraction }));
+            const chunks: Uint8Array[] = [];
+            let received = 0;
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              if (value) {
+                chunks.push(value);
+                received += value.byteLength;
+                const fraction = Math.max(0, Math.min(1, received / totalBytes));
+                this.updateState((s) => ({ ...s, downloadProgress: fraction }));
+              }
+            }
+            const bytes = new Uint8Array(new ArrayBuffer(received));
+            let offset = 0;
+            for (const c of chunks) {
+              bytes.set(c, offset);
+              offset += c.byteLength;
+            }
+            const hex = await sha256Hex(bytes);
+            if (hex.toLowerCase() !== FULL_MODEL_SHA256.toLowerCase()) {
+              lastErr = new Error("SHA-256 checksum mismatch");
+              break; // this source gives a wrong file: next source
+            }
+            fullBytes = bytes;
+          } catch (e) {
+            if (e instanceof DOMException && e.name === "AbortError") throw e;
+            lastErr = e;
+            if (e instanceof Error && (e.message === "Not a model file" || e.message.startsWith("HTTP 404"))) break; // not here: next source
+            this.updateState((st) => ({ ...st, downloadProgress: 0 }));
+            await new Promise((r) => setTimeout(r, 1200 * attempt));
+          }
         }
+        if (fullBytes) break;
       }
-
-      const fullBytes = new Uint8Array(received);
-      let offset = 0;
-      for (const c of chunks) {
-        fullBytes.set(c, offset);
-        offset += c.byteLength;
-      }
-
-      const hex = await sha256Hex(fullBytes);
-      if (hex.toLowerCase() !== FULL_MODEL_SHA256.toLowerCase()) {
-        throw new Error("SHA-256 checksum mismatch");
-      }
+      if (!fullBytes) throw lastErr ?? new Error("DOWNLOAD_FAILED");
 
       const cache = await caches.open(CACHE_NAME);
       await cache.put(

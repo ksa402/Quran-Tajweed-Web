@@ -30,6 +30,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Fetch the voice model mirror (CC BY 4.0) so the site serves it itself
+        run: |
+          mkdir -p public/model
+          curl -fsSL --retry 5 --retry-delay 5 -o public/model/tilawa-v2-full-c16-l128-int8-v1.onnx             https://github.com/ksa402/Quran-Tajweed-Android/releases/download/model-v2-1/tilawa-v2-full-c16-l128-int8-1.onnx
+          echo "755f72bd74d7a1867823ad1a5849c04439454a0fbf571713a49168a01c157f8a  public/model/tilawa-v2-full-c16-l128-int8-v1.onnx" | sha256sum -c -
+          curl -fsSL -o public/model/NOTICE-MODEL.txt             https://github.com/ksa402/Quran-Tajweed-Android/releases/download/model-v2-1/NOTICE-MODEL.txt
+
       - name: Build for GitHub Pages
         env:
           VITE_BASE: /Quran-Tajweed-Web/
