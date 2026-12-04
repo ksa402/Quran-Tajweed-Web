@@ -12,6 +12,8 @@ interface HomeScreenProps {
   colors: ThemeColors;
   isTajweedEnabled: boolean;
   lastRead: LastReadPosition | null;
+  /** The Android app's last position (from the cloud), when signed in. */
+  otherLastRead: { surahId: number; verseNumber: number } | null;
   bookmarks: BookmarkEntry[];
   onOpenSurah: (surahId: number, initialVerse: number) => void;
   onOpenSurahFromVoice: (surahId: number, initialVerse: number) => void;
@@ -26,6 +28,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   colors,
   isTajweedEnabled,
   lastRead,
+  otherLastRead,
   bookmarks,
   onOpenSurah,
   onOpenSurahFromVoice,
@@ -71,14 +74,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     [searchQuery]
   );
 
-  const lastReadMeta = useMemo(() => {
-    if (!lastRead) return null;
-    const surah = quranRepo.getSurah(lastRead.surahId);
-    const verse = quranRepo
-      .getVersesForSurah(lastRead.surahId)
-      .find((v) => v.verseNumber === lastRead.verseNumber);
-    return { surah, page: verse?.page ?? surah.startPage };
-  }, [lastRead]);
 
   const isDirectActive =
     tilawaState.isFreeMode && (tilawaState.isListening || tilawaState.isInitializing);
@@ -256,56 +251,115 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </button>
         )}
 
-        {/* Continue Reading Card */}
-        {lastRead && lastReadMeta && (
-          <button
-            onClick={() => onOpenSurah(lastRead.surahId, lastRead.verseNumber)}
-            className="qt-card-hover"
-            style={{
-              width: "100%",
-              marginBottom: 8,
-              borderRadius: 20,
-              backgroundColor: `${colors.accentEmerald}1f`,
-              border: `1.2px solid ${colors.accentEmerald}80`,
-              padding: "11px 14px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 10,
-              textAlign: "start",
-              flexShrink: 0,
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: 10, flex: 1, minWidth: 0 }}>
-              <div
+        {/* Continue Reading: each device keeps its own place; when they differ the card splits in two halves */}
+        {lastRead && otherLastRead && (lastRead.surahId !== otherLastRead.surahId || lastRead.verseNumber !== otherLastRead.verseNumber) ? (
+          <div style={{ display: "flex", gap: 8, marginBottom: 8, flexShrink: 0, alignItems: "stretch" }}>
+            {(
+              [
+                { pos: lastRead, icon: "🌐", color: "#60A5FA" },
+                { pos: otherLastRead, icon: "📱", color: colors.accentEmerald },
+              ] as const
+            ).map(({ pos, icon, color }) => {
+              const sInfo = quranRepo.getSurah(pos.surahId);
+              const page =
+                quranRepo.getVersesForSurah(pos.surahId).find((v) => v.verseNumber === pos.verseNumber)?.page ?? sInfo.startPage;
+              return (
+                <button
+                  key={icon}
+                  onClick={() => onOpenSurah(pos.surahId, pos.verseNumber)}
+                  className="qt-card-hover"
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    borderRadius: 18,
+                    backgroundColor: `${color}21`,
+                    border: `1.2px solid ${color}8c`,
+                    padding: "10px 12px",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 2,
+                    textAlign: "start",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+                    <span style={{ fontSize: 15 }}>{icon}</span>
+                    <span
+                      style={{
+                        color: colors.textPrimary,
+                        fontSize: 14,
+                        fontWeight: 700,
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {strings.surahName(sInfo)}
+                    </span>
+                  </div>
+                  <div style={{ color: colors.textSubtle, fontSize: 11.5, fontWeight: 600 }}>
+                    {strings.continueSubtext(page, pos.verseNumber)}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          (lastRead || otherLastRead) &&
+          (() => {
+            const resume = lastRead ?? otherLastRead!;
+            const sInfo = quranRepo.getSurah(resume.surahId);
+            const page = quranRepo.getVersesForSurah(resume.surahId).find((v) => v.verseNumber === resume.verseNumber)?.page ?? sInfo.startPage;
+            return (
+              <button
+                onClick={() => onOpenSurah(resume.surahId, resume.verseNumber)}
+                className="qt-card-hover"
                 style={{
-                  width: 38,
-                  height: 38,
-                  borderRadius: "50%",
-                  backgroundColor: `${colors.accentEmerald}2e`,
-                  border: `1px solid ${colors.accentEmerald}80`,
+                  width: "100%",
+                  marginBottom: 8,
+                  borderRadius: 20,
+                  backgroundColor: `${colors.accentEmerald}1f`,
+                  border: `1.2px solid ${colors.accentEmerald}80`,
+                  padding: "11px 14px",
                   display: "flex",
                   alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: 18,
+                  justifyContent: "space-between",
+                  gap: 10,
+                  textAlign: "start",
                   flexShrink: 0,
                 }}
               >
-                🔖
-              </div>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ color: colors.accentEmerald, fontSize: 14.5, fontWeight: 700 }}>
-                  {strings.continueReadingPrefix(strings.surahName(lastReadMeta.surah))}
+                <div style={{ display: "flex", alignItems: "center", gap: 10, flex: 1, minWidth: 0 }}>
+                  <div
+                    style={{
+                      width: 38,
+                      height: 38,
+                      borderRadius: "50%",
+                      backgroundColor: `${colors.accentEmerald}2e`,
+                      border: `1px solid ${colors.accentEmerald}80`,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontSize: 18,
+                      flexShrink: 0,
+                    }}
+                  >
+                    🔖
+                  </div>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ color: colors.accentEmerald, fontSize: 14.5, fontWeight: 700 }}>
+                      {strings.continueReadingPrefix(strings.surahName(sInfo))}
+                    </div>
+                    <div style={{ color: colors.textSubtle, fontSize: 12, fontWeight: 600 }}>
+                      {strings.continueSubtext(page, resume.verseNumber)}
+                    </div>
+                  </div>
                 </div>
-                <div style={{ color: colors.textSubtle, fontSize: 12, fontWeight: 600 }}>
-                  {strings.continueSubtext(lastReadMeta.page, lastRead.verseNumber)}
-                </div>
-              </div>
-            </div>
-            <span style={{ color: colors.accentEmerald, fontSize: 13, fontWeight: 700, flexShrink: 0 }}>
-              {strings.continueArrow}
-            </span>
-          </button>
+                <span style={{ color: colors.accentEmerald, fontSize: 13, fontWeight: 700, flexShrink: 0 }}>
+                  {strings.continueArrow}
+                </span>
+              </button>
+            );
+          })()
         )}
 
         {/* Search Bar + Direct Recitation Button */}
@@ -649,6 +703,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         </span>
                       )}
                     </div>
+
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
@@ -665,6 +720,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     >
                       {strings.removeLabel}
                     </button>
+                  </div>
+                  <div style={{ color: colors.textSubtle, fontSize: 11.5 }}>
+                    {[
+                      entry.source === "a" ? strings.sourceAndroid : entry.source === "w" ? strings.sourceWeb : "",
+                      new Date(entry.timestamp).toLocaleString(strings.isArabic ? "ar" : "en", { dateStyle: "medium", timeStyle: "short" }),
+                    ]
+                      .filter(Boolean)
+                      .join(" • ")}
                   </div>
                   {verse && (
                     <div

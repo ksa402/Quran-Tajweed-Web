@@ -1,7 +1,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // One document per signed-in user holding that user's backup (XML). Nobody else can read or write it.
+    // Legacy: one backup document per user (kept readable so older data can be imported once).
     match /users/{uid} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
@@ -9,6 +9,44 @@ service cloud.firestore {
         && request.resource.data.xml is string
         && request.resource.data.xml.size() < 900000
         && request.resource.data.updatedAt is timestamp;
+
+      // One record per reading session.
+      match /sessions/{id} {
+        allow read, delete: if request.auth != null && request.auth.uid == uid;
+        allow create, update: if request.auth != null && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['surah', 'from', 'to', 'startMs', 'endMs', 'src', 'deleted', 'updatedAt'])
+          && request.resource.data.surah is int && request.resource.data.surah >= 1 && request.resource.data.surah <= 114
+          && request.resource.data.from is int && request.resource.data.to is int
+          && request.resource.data.startMs is number && request.resource.data.endMs is number
+          && request.resource.data.src is string && request.resource.data.src.size() <= 2
+          && request.resource.data.deleted is bool
+          && request.resource.data.updatedAt == request.time;
+      }
+
+      // One record per bookmark (a removed bookmark stays as a dated tombstone: deleted = true).
+      match /bookmarks/{id} {
+        allow read, delete: if request.auth != null && request.auth.uid == uid;
+        allow create, update: if request.auth != null && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['surah', 'verse', 'ts', 'src', 'deleted', 'updatedAt'])
+          && request.resource.data.surah is int && request.resource.data.surah >= 1 && request.resource.data.surah <= 114
+          && request.resource.data.verse is int && request.resource.data.verse >= 1
+          && request.resource.data.ts is number
+          && request.resource.data.src is string && request.resource.data.src.size() <= 2
+          && request.resource.data.deleted is bool
+          && request.resource.data.updatedAt == request.time;
+      }
+
+      // The last reading position of each device ("a" = Android, "w" = web).
+      match /devices/{id} {
+        allow read, delete: if request.auth != null && request.auth.uid == uid;
+        allow create, update: if request.auth != null && request.auth.uid == uid
+          && id in ['a', 'w']
+          && request.resource.data.keys().hasOnly(['surah', 'verse', 'ts', 'updatedAt'])
+          && request.resource.data.surah is int && request.resource.data.surah >= 1 && request.resource.data.surah <= 114
+          && request.resource.data.verse is int && request.resource.data.verse >= 1
+          && request.resource.data.ts is number
+          && request.resource.data.updatedAt == request.time;
+      }
     }
   }
 }

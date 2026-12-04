@@ -1,4 +1,6 @@
 import React, { useMemo, useState } from "react";
+import { group } from "../data/readingLog";
+import type { HistoryRow } from "../data/readingLog";
 import { quranRepo } from "../data/quranRepository";
 import type { AppStrings } from "../data/strings";
 import type { ThemeColors } from "../data/themes";
@@ -42,13 +44,16 @@ export const ReadingHistoryPage: React.FC<Props> = ({ strings, colors, refreshKe
   const [confirmClear, setConfirmClear] = useState(false);
   const locale = strings.isArabic ? "ar" : "en";
 
-  const sessions = useMemo(() => quranRepo.getReadingSessions(), [version, refreshKey]);
+  const sessions = useMemo(() => group(quranRepo.getReadingSessions()), [version, refreshKey]);
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const sourceName = (src: string) => (src === "a" ? strings.sourceAndroid : src === "w" ? strings.sourceWeb : "");
+  const timeText = (ms: number) => new Date(ms).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
   const today = dayKey(Date.now());
   const yesterday = dayKey(Date.now() - 24 * 3600 * 1000);
 
   const rows = useMemo(() => {
     let last = "";
-    return sessions.map((s) => {
+    return sessions.map((s: HistoryRow) => {
       const k = dayKey(s.startMs);
       let header: string | null = null;
       if (k !== last) {
@@ -170,68 +175,104 @@ export const ReadingHistoryPage: React.FC<Props> = ({ strings, colors, refreshKe
               const surah = quranRepo.surahs.find((x) => x.id === s.surah);
               const name = surah ? strings.surahName(surah) : String(s.surah);
               const range = s.from === s.to ? strings.historyVerse(s.from) : strings.historyVerseRange(s.from, s.to);
+              const key = s.ids[0];
+              const multi = s.parts.length > 1;
+              const open = multi && expanded.has(key);
+              const toggle = () => {
+                if (!multi) return onOpen(s.surah, s.from);
+                setExpanded((prev) => {
+                  const n = new Set(prev);
+                  if (n.has(key)) n.delete(key);
+                  else n.add(key);
+                  return n;
+                });
+              };
+              const tags = s.sources.map(sourceName).filter(Boolean).join(" • ");
+              const xBtn: React.CSSProperties = { width: 36, height: 36, borderRadius: "50%", color: colors.textSubtle, fontSize: 13, flexShrink: 0 };
               return (
-                <React.Fragment key={s.id}>
+                <React.Fragment key={key}>
                   {header && (
-                    <div
-                      style={{
-                        color: colors.textSubtle,
-                        fontSize: 12,
-                        fontWeight: 800,
-                        padding: "0 4px",
-                        marginTop: i === 0 ? 0 : 10,
-                      }}
-                    >
+                    <div style={{ color: colors.textSubtle, fontSize: 12, fontWeight: 800, padding: "0 4px", marginTop: i === 0 ? 0 : 10 }}>
                       {header}
                     </div>
                   )}
                   <div
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => onOpen(s.surah, s.from)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") onOpen(s.surah, s.from);
-                    }}
-                    className="qt-card-hover"
                     style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 10,
                       borderRadius: 16,
                       backgroundColor: `${colors.pillBackground}8c`,
                       border: `1px solid ${colors.cardBorder}`,
-                      padding: "10px 6px 10px 14px",
-                      cursor: "pointer",
+                      overflow: "hidden",
                     }}
                   >
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ color: colors.textPrimary, fontSize: 15, fontWeight: 700 }}>
-                        {strings.surahTitlePrefix(name)}
-                      </div>
-                      <div style={{ color: colors.accentEmerald, fontSize: 13, fontWeight: 600 }}>{range}</div>
-                    </div>
-                    <div style={{ color: colors.textSubtle, fontSize: 12, whiteSpace: "nowrap" }}>
-                      {new Date(s.startMs).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })}
-                    </div>
-                    <button
-                      aria-label={strings.historyDelete}
-                      title={strings.historyDelete}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        quranRepo.deleteReadingSession(s.id);
-                        setVersion((v) => v + 1);
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={toggle}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") toggle();
                       }}
-                      style={{
-                        width: 36,
-                        height: 36,
-                        borderRadius: "50%",
-                        color: colors.textSubtle,
-                        fontSize: 13,
-                        flexShrink: 0,
-                      }}
+                      className="qt-card-hover"
+                      style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 6px 10px 14px", cursor: "pointer" }}
                     >
-                      ✕
-                    </button>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ color: colors.textPrimary, fontSize: 15, fontWeight: 700 }}>{strings.surahTitlePrefix(name)}</div>
+                        <div style={{ color: colors.accentEmerald, fontSize: 13, fontWeight: 600 }}>{range}</div>
+                        {tags && <div style={{ color: colors.textSubtle, fontSize: 11.5 }}>{tags}</div>}
+                      </div>
+                      <div style={{ color: colors.textSubtle, fontSize: 12, whiteSpace: "nowrap" }}>{timeText(s.startMs)}</div>
+                      {multi && <span style={{ color: colors.textSubtle, fontSize: 13 }}>{open ? "▴" : "▾"}</span>}
+                      <button
+                        aria-label={strings.historyDelete}
+                        title={strings.historyDelete}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          s.ids.forEach((id) => quranRepo.deleteReadingSession(id));
+                          setVersion((v) => v + 1);
+                        }}
+                        style={xBtn}
+                      >
+                        ✕
+                      </button>
+                    </div>
+                    {open &&
+                      [...s.parts]
+                        .sort((a, b) => b.startMs - a.startMs)
+                        .map((part) => (
+                          <div
+                            key={part.id}
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => onOpen(part.surah, part.from)}
+                            className="qt-card-hover"
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 10,
+                              padding: "7px 6px 7px 22px",
+                              borderTop: `1px solid ${colors.cardBorder}`,
+                              cursor: "pointer",
+                            }}
+                          >
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <div style={{ color: colors.textPrimary, fontSize: 13, fontWeight: 600 }}>
+                                {part.from === part.to ? strings.historyVerse(part.from) : strings.historyVerseRange(part.from, part.to)}
+                              </div>
+                              {sourceName(part.src) && <div style={{ color: colors.textSubtle, fontSize: 11.5 }}>{sourceName(part.src)}</div>}
+                            </div>
+                            <div style={{ color: colors.textSubtle, fontSize: 12, whiteSpace: "nowrap" }}>{timeText(part.startMs)}</div>
+                            <button
+                              aria-label={strings.historyDelete}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                quranRepo.deleteReadingSession(part.id);
+                                setVersion((v) => v + 1);
+                              }}
+                              style={{ ...xBtn, width: 32, height: 32, fontSize: 12 }}
+                            >
+                              ✕
+                            </button>
+                          </div>
+                        ))}
                   </div>
                 </React.Fragment>
               );

@@ -169,6 +169,13 @@ export interface AppStrings {
   cloudSignInBtn: string;
   cloudSignOutBtn: string;
   cloudSyncNowBtn: string;
+  cloudAutoSync: string;
+  cloudAutoSyncOn: string;
+  cloudAutoSyncOff: string;
+  cloudPending: (n: number) => string;
+  cloudAllSynced: string;
+  sourceAndroid: string;
+  sourceWeb: string;
   cloudSigningIn: string;
   cloudSyncing: string;
   cloudSyncedAt: (time: string) => string;
@@ -392,6 +399,13 @@ export const ArabicStrings: AppStrings = {
   cloudSignInBtn: "تسجيل الدخول بحساب جوجل",
   cloudSignOutBtn: "تسجيل الخروج",
   cloudSyncNowBtn: "مزامنة الآن",
+  cloudAutoSync: "المزامنة التلقائية",
+  cloudAutoSyncOn: "تُرسل التغييرات وتُستلم تلقائيًا عند توفر الإنترنت.",
+  cloudAutoSyncOff: "المزامنة يدوية فقط: اضغط «مزامنة الآن» عند الانتهاء من القراءة.",
+  cloudPending: (n) => `تغييرات بانتظار المزامنة: ${toArabicDigits(n)}`,
+  cloudAllSynced: "كل شيء متزامن",
+  sourceAndroid: "أندرويد",
+  sourceWeb: "ويب",
   cloudSigningIn: "جارٍ تسجيل الدخول...",
   cloudSyncing: "جارٍ المزامنة...",
   cloudSyncedAt: (time) => `تمت المزامنة ${time}`,
@@ -615,6 +629,13 @@ export const EnglishStrings: AppStrings = {
   cloudSignInBtn: "Sign in with Google",
   cloudSignOutBtn: "Sign out",
   cloudSyncNowBtn: "Sync now",
+  cloudAutoSync: "Automatic sync",
+  cloudAutoSyncOn: "Changes are sent and received automatically when online.",
+  cloudAutoSyncOff: "Manual sync only: tap \"Sync now\" when you finish reading.",
+  cloudPending: (n) => `Changes waiting to sync: ${n}`,
+  cloudAllSynced: "Everything is synced",
+  sourceAndroid: "Android",
+  sourceWeb: "Web",
   cloudSigningIn: "Signing in...",
   cloudSyncing: "Syncing...",
   cloudSyncedAt: (time) => `Synced ${time}`,

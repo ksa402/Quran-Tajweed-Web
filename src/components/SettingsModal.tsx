@@ -8,7 +8,7 @@ import {
 import type { AppThemeId, ThemeColors } from "../data/themes";
 import { tilawaEngine, useTilawaState } from "../engine/tilawaWebEngine";
 import { offlineManager, useOfflineState } from "../data/offlineManager";
-import { preloadCloud, signInWithGoogle, signOutOfCloud, syncNow, useCloudSync } from "../data/cloudSync";
+import { preloadCloud, setAutoSync, signInWithGoogle, signOutOfCloud, syncNow, useCloudSync } from "../data/cloudSync";
 
 interface SettingsModalProps {
   strings: AppStrings;
@@ -1104,6 +1104,23 @@ const CloudAccountSection: React.FC<{
             </div>
           </div>
           {statusText && <div style={{ color: statusColor, fontSize: 12, lineHeight: 1.45 }}>{statusText}</div>}
+          <label style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer" }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ color: colors.textPrimary, fontSize: 13, fontWeight: 700 }}>{strings.cloudAutoSync}</div>
+              <div style={{ color: colors.textSubtle, fontSize: 11, lineHeight: 1.4 }}>
+                {cloud.autoSync ? strings.cloudAutoSyncOn : strings.cloudAutoSyncOff}
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              checked={cloud.autoSync}
+              onChange={(e) => setAutoSync(e.target.checked)}
+              style={{ width: 20, height: 20, accentColor: colors.accentEmerald, flexShrink: 0 }}
+            />
+          </label>
+          <div style={{ color: cloud.pending > 0 ? colors.accentGold : colors.textSubtle, fontSize: 11.5, fontWeight: 600 }}>
+            {cloud.pending > 0 ? strings.cloudPending(cloud.pending) : strings.cloudAllSynced}
+          </div>
           <div style={{ display: "flex", gap: 8 }}>
             <button disabled={busy} onClick={() => void syncNow()} style={btn(true)}>
               {strings.cloudSyncNowBtn}

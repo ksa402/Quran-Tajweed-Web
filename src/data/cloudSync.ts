@@ -1,12 +1,14 @@
 /**
  * Cloud sync of the reading history (last-read position + bookmarks) through the user's Google account.
  *
- * The backup XML (the same format as the file backup) is stored in one Firestore document per user, `users/{uid}`,
- * which only that user can read or write (see firestore.rules). Firebase is loaded on demand: visitors who never sign in
- * never download it. The newest change to each bookmark / the last-read position wins when two devices differ.
+ * Delta sync: every reading session and bookmark is one record under `users/{uid}` (sessions/, bookmarks/), and each
+ * device's last position is `devices/{a|w}` (see firestore.rules; only the user can read or write them). Only what
+ * changed travels: this device uploads its pending records and pulls the records the cloud changed after the last sync.
+ * Firebase is loaded on demand: visitors who never sign in never download it. Sync can be automatic or manual only.
  */
 import { useSyncExternalStore } from "react";
 import { quranRepo } from "./quranRepository";
+import type { ReadingSession, BookmarkSync, DevicePos } from "./readingLog";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCtY_x0FRC2jXX4kq5gudytKbYo0L1HmBU",
@@ -29,6 +31,9 @@ export interface CloudSyncState {
   user: { name: string; email: string; photoURL: string | null } | null;
   lastSyncAt: number | null;
   error: string | null;
+  /** Changes on this device that have not reached the cloud yet. */
+  pending: number;
+  autoSync: boolean;
 }
 
 type Firebase = {
@@ -38,7 +43,14 @@ type Firebase = {
   fsMod: typeof import("firebase/firestore");
 };
 
-let state: CloudSyncState = { status: "signedOut", user: null, lastSyncAt: null, error: null };
+let state: CloudSyncState = {
+  status: "signedOut",
+  user: null,
+  lastSyncAt: null,
+  error: null,
+  pending: quranRepo.getPendingCount(),
+  autoSync: quranRepo.isAutoSyncEnabled(),
+};
 const listeners = new Set<() => void>();
 function setState(patch: Partial<CloudSyncState>): void {
   state = { ...state, ...patch };
@@ -83,23 +95,95 @@ function describeError(e: unknown): string {
 let syncChain: Promise<void> = Promise.resolve();
 let pushTimer: number | null = null;
 
+const PUSH_TIMEOUT_MS = 30_000;
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = window.setTimeout(() => reject({ code: "unavailable" }), ms);
+    p.then(
+      (v) => { window.clearTimeout(t); resolve(v); },
+      (e) => { window.clearTimeout(t); reject(e); }
+    );
+  });
+}
+
 async function runSync(): Promise<void> {
   const fb = await loadFirebase();
   const user = fb.auth.currentUser;
   if (!user) return;
   setState({ status: "syncing", error: null });
   try {
-    const ref = fb.fsMod.doc(fb.db, "users", user.uid);
-    const snap = await fb.fsMod.getDoc(ref);
-    const remoteXml = snap.exists() ? (snap.data().xml as string | undefined) ?? null : null;
-    const { needsPush } = quranRepo.mergeCloudXml(remoteXml);
-    if (needsPush) {
-      await fb.fsMod.setDoc(ref, { xml: quranRepo.exportCloudXml(), updatedAt: fb.fsMod.serverTimestamp() });
-    }
-    setState({ status: "synced", lastSyncAt: Date.now(), error: null });
+    await withTimeout(runDeltaSync(fb, user.uid), PUSH_TIMEOUT_MS * 2);
+    setState({ status: "synced", lastSyncAt: Date.now(), error: null, pending: quranRepo.getPendingCount() });
   } catch (e) {
-    setState({ status: "error", error: describeError(e) });
+    setState({ status: "error", error: describeError(e), pending: quranRepo.getPendingCount() });
   }
+}
+
+async function runDeltaSync(fb: Firebase, uid: string): Promise<void> {
+  const { fsMod, db } = fb;
+  // One-time: bring in what the old single-document backup holds, then send everything once as separate records.
+  if (!quranRepo.isLegacyMigrated(uid)) {
+    const snap = await fsMod.getDocFromServer(fsMod.doc(db, "users", uid));
+    if (snap.exists()) quranRepo.mergeCloudXml((snap.data().xml as string | undefined) ?? null);
+    quranRepo.setLegacyMigrated(uid);
+  }
+  if (!quranRepo.isDeltaInitialized()) {
+    quranRepo.markEverythingDirty();
+    quranRepo.setDeltaInitialized();
+  }
+  // Pull: only records the cloud changed after the last sync.
+  const cur = quranRepo.getSyncCursor();
+  const since = new fsMod.Timestamp(cur.seconds, cur.nanos);
+  let newest = cur;
+  const track = (d: import("firebase/firestore").QueryDocumentSnapshot) => {
+    const t = d.get("updatedAt") as import("firebase/firestore").Timestamp | undefined;
+    if (t && (t.seconds > newest.seconds || (t.seconds === newest.seconds && t.nanoseconds > newest.nanos))) {
+      newest = { seconds: t.seconds, nanos: t.nanoseconds };
+    }
+  };
+  const fetchAll = (name: string) =>
+    fsMod.getDocsFromServer(
+      fsMod.query(fsMod.collection(db, "users", uid, name), fsMod.where("updatedAt", ">", since), fsMod.orderBy("updatedAt", "asc"))
+    );
+  const sessions: ReadingSession[] = [];
+  for (const d of (await fetchAll("sessions")).docs) {
+    track(d);
+    const x = d.data();
+    sessions.push({ id: d.id, surah: x.surah, from: x.from, to: x.to, startMs: x.startMs, endMs: x.endMs, deleted: !!x.deleted, src: x.src ?? "" });
+  }
+  const bookmarks: BookmarkSync[] = [];
+  for (const d of (await fetchAll("bookmarks")).docs) {
+    track(d);
+    const x = d.data();
+    bookmarks.push({ surah: x.surah, verse: x.verse, ts: x.ts, deleted: !!x.deleted, src: x.src ?? "" });
+  }
+  const devices: DevicePos[] = [];
+  for (const d of (await fetchAll("devices")).docs) {
+    track(d);
+    const x = d.data();
+    devices.push({ src: d.id, surah: x.surah, verse: x.verse, ts: x.ts });
+  }
+  quranRepo.applyPulled(sessions, bookmarks, devices);
+  // Push: only what changed on this device.
+  const pending = quranRepo.getPendingChanges();
+  const ops: Array<[import("firebase/firestore").DocumentReference, Record<string, unknown>]> = [];
+  const stamp = fsMod.serverTimestamp();
+  for (const s of pending.sessions) {
+    ops.push([fsMod.doc(db, "users", uid, "sessions", s.id), { surah: s.surah, from: s.from, to: s.to, startMs: s.startMs, endMs: s.endMs, src: s.src, deleted: s.deleted, updatedAt: stamp }]);
+  }
+  for (const b of pending.bookmarks) {
+    ops.push([fsMod.doc(db, "users", uid, "bookmarks", `${b.surah}_${b.verse}`), { surah: b.surah, verse: b.verse, ts: b.ts, src: b.src, deleted: b.deleted, updatedAt: stamp }]);
+  }
+  if (pending.device) {
+    ops.push([fsMod.doc(db, "users", uid, "devices", "w"), { surah: pending.device.surah, verse: pending.device.verse, ts: pending.device.ts, updatedAt: stamp }]);
+  }
+  for (let i = 0; i < ops.length; i += 400) {
+    const batch = fsMod.writeBatch(db);
+    for (const [ref, data] of ops.slice(i, i + 400)) batch.set(ref, data);
+    await batch.commit();
+  }
+  if (ops.length) quranRepo.markPushed(pending);
+  if (newest.seconds !== cur.seconds || newest.nanos !== cur.nanos) quranRepo.setSyncCursor(newest.seconds, newest.nanos);
 }
 
 /** Pulls the cloud copy, merges it into this device and pushes the result when it differs. Calls never overlap. */
@@ -113,7 +197,7 @@ export function syncNow(): Promise<void> {
 }
 
 function schedulePush(): void {
-  if (!state.user) return;
+  if (!state.user || !quranRepo.isAutoSyncEnabled()) return;
   if (pushTimer !== null) window.clearTimeout(pushTimer);
   pushTimer = window.setTimeout(() => {
     pushTimer = null;
@@ -136,9 +220,10 @@ export async function startCloudSync(): Promise<void> {
   started = true;
 
   quranRepo.onLocalChange(schedulePush);
-  window.addEventListener("online", () => state.user && void syncNow());
+  quranRepo.onPendingChange(() => setState({ pending: quranRepo.getPendingCount() }));
+  window.addEventListener("online", () => state.user && quranRepo.isAutoSyncEnabled() && void syncNow());
   document.addEventListener("visibilitychange", () => {
-    if (!state.user) return;
+    if (!state.user || !quranRepo.isAutoSyncEnabled()) return;
     if (document.visibilityState === "visible") void syncNow();
     else if (pushTimer !== null) void syncNow();
   });
@@ -162,7 +247,7 @@ export async function startCloudSync(): Promise<void> {
     });
     if (fb.auth.currentUser) {
       flag(SIGNED_IN_FLAG, true);
-      await syncNow();
+      if (quranRepo.isAutoSyncEnabled()) await syncNow();
     } else {
       flag(SIGNED_IN_FLAG, false);
       if (!state.error) setState({ status: "signedOut" });
@@ -216,6 +301,18 @@ export async function signOutOfCloud(): Promise<void> {
     /* already signed out */
   }
   setState({ user: null, status: "signedOut", lastSyncAt: null, error: null });
+}
+
+/** The user chose automatic sync on or off. Turning it on syncs at once. */
+export function setAutoSync(enabled: boolean): void {
+  quranRepo.setAutoSyncEnabled(enabled);
+  setState({ autoSync: enabled });
+  if (enabled) {
+    if (state.user) void syncNow();
+  } else if (pushTimer !== null) {
+    window.clearTimeout(pushTimer);
+    pushTimer = null;
+  }
 }
 
 export const cloudSync = {

@@ -2,7 +2,8 @@ import { ENGLISH_SURAH_NAMES } from "./strings";
 import type { AppLanguageCode } from "./strings";
 import type { AppThemeId } from "./themes";
 import * as readingLog from "./readingLog";
-import type { ReadingSession } from "./readingLog";
+import type { ReadingSession, BookmarkSync, DevicePos, PendingChanges } from "./readingLog";
+import { SRC_WEB } from "./readingLog";
 
 export interface SurahInfo {
   id: number;
@@ -34,6 +35,8 @@ export interface BookmarkEntry {
   verseNumber: number;
   timestamp: number;
   verseKey: string;
+  /** Where it was added: "a" (Android), "w" (web) or "" (unknown). */
+  source: string;
 }
 
 interface BookmarkRecord extends BookmarkEntry {
@@ -47,7 +50,7 @@ export interface LastReadPosition {
 }
 
 const STORAGE_PREFIX = "quran_tajweed_web_";
-const APP_VERSION = "2.9.2";
+const APP_VERSION = "2.10.0";
 const TOMBSTONE_MAX_AGE_MS = 90 * 24 * 3600 * 1000;
 const BASE_URL = import.meta.env.BASE_URL;
 
@@ -482,7 +485,19 @@ class QuranRepository {
   saveLastReadPosition(surahId: number, verseNumber: number): void {
     if (surahId < 1 || surahId > 114) return;
     this.writeLastRead(surahId, verseNumber, Date.now());
+    this.markDirty("d");
     this.notifyLocalChange();
+  }
+
+  /** The other device's (the Android app's) last position, as last seen in the cloud. */
+  getOtherLastRead(): { surahId: number; verseNumber: number; ts: number } | null {
+    const p = (this.getItem("other_last_read") ?? "").split(",").map((x) => parseInt(x, 10));
+    if (p.length === 3 && p[0] >= 1 && p[0] <= 114 && p[1] >= 1 && Number.isFinite(p[2])) return { surahId: p[0], verseNumber: p[1], ts: p[2] };
+    return null;
+  }
+
+  private saveOtherLastRead(surahId: number, verseNumber: number, ts: number): void {
+    this.setItem("other_last_read", `${surahId},${verseNumber},${ts}`);
   }
 
   private writeLastRead(surahId: number, verseNumber: number, ts: number): void {
@@ -503,7 +518,7 @@ class QuranRepository {
         const v = parseInt(p[1], 10);
         const t = parseInt(p[2], 10);
         if (s >= 1 && s <= 114 && v >= 1 && Number.isFinite(t)) {
-          list.push({ surahId: s, verseNumber: v, timestamp: t, verseKey: `${s}:${v}`, deleted: p[3] === "1" });
+          list.push({ surahId: s, verseNumber: v, timestamp: t, verseKey: `${s}:${v}`, deleted: p[3] === "1", source: p[4] ?? "" });
         }
       }
     }
@@ -515,7 +530,7 @@ class QuranRepository {
     const serialized = list
       .filter((b) => !b.deleted || b.timestamp > cutoff)
       .sort((a, b) => b.timestamp - a.timestamp)
-      .map((b) => `${b.surahId},${b.verseNumber},${b.timestamp}${b.deleted ? ",1" : ""}`)
+      .map((b) => `${b.surahId},${b.verseNumber},${b.timestamp},${b.deleted ? 1 : 0},${b.source}`)
       .join(";");
     this.setItem("bookmarks_v2", serialized);
   }
@@ -533,8 +548,9 @@ class QuranRepository {
     const existing = all.find((b) => b.verseKey === key);
     const wasLive = !!existing && !existing.deleted;
     const rest = all.filter((b) => b.verseKey !== key);
-    rest.push({ surahId, verseNumber, timestamp: Date.now(), verseKey: key, deleted: wasLive });
+    rest.push({ surahId, verseNumber, timestamp: Date.now(), verseKey: key, deleted: wasLive, source: SRC_WEB });
     this.writeBookmarkRecords(rest);
+    this.markDirty(`b:${surahId}_${verseNumber}`);
     this.notifyLocalChange();
     return !wasLive;
   }
@@ -544,8 +560,9 @@ class QuranRepository {
     const all = this.readBookmarkRecords();
     if (!all.some((b) => b.verseKey === key && !b.deleted)) return;
     const rest = all.filter((b) => b.verseKey !== key);
-    rest.push({ surahId, verseNumber, timestamp: Date.now(), verseKey: key, deleted: true });
+    rest.push({ surahId, verseNumber, timestamp: Date.now(), verseKey: key, deleted: true, source: SRC_WEB });
     this.writeBookmarkRecords(rest);
+    this.markDirty(`b:${surahId}_${verseNumber}`);
     this.notifyLocalChange();
   }
 
@@ -565,7 +582,7 @@ class QuranRepository {
           const surah = parseInt(p[1], 10), from = parseInt(p[2], 10), to = parseInt(p[3], 10);
           const startMs = parseInt(p[4], 10), endMs = parseInt(p[5], 10);
           if (p[0] && surah >= 1 && surah <= 114 && from >= 1 && to >= from && Number.isFinite(startMs) && Number.isFinite(endMs)) {
-            list.push({ id: p[0], surah, from, to, startMs, endMs, deleted: p[6] === "1" });
+            list.push({ id: p[0], surah, from, to, startMs, endMs, deleted: p[6] === "1", src: p[7] ?? "" });
           }
         }
       }
@@ -578,7 +595,7 @@ class QuranRepository {
     this.readingLogCache = list;
     this.setItem(
       "reading_log_v1",
-      list.map((r) => `${r.id},${r.surah},${r.from},${r.to},${r.startMs},${r.endMs}${r.deleted ? ",1" : ""}`).join(";")
+      list.map((r) => `${r.id},${r.surah},${r.from},${r.to},${r.startMs},${r.endMs},${r.deleted ? 1 : 0},${r.src}`).join(";")
     );
   }
 
@@ -598,23 +615,190 @@ class QuranRepository {
       verse,
       now,
       () => now.toString(36) + Math.floor(Math.random() * 1296).toString(36).padStart(2, "0"),
-      startHint
+      startHint,
+      SRC_WEB
     );
     this.activeReadingSessionId = r.id;
     this.writeReadingLog(readingLog.prune(r.list, now));
+    this.markDirty(`s:${r.id}`);
     this.notifyLocalChange();
   }
 
   deleteReadingSession(id: string): void {
     this.writeReadingLog(readingLog.remove(this.readReadingLog(), id, Date.now()));
     if (this.activeReadingSessionId === id) this.activeReadingSessionId = null;
+    this.markDirty(`s:${id}`);
     this.notifyLocalChange();
   }
 
   clearReadingLog(): void {
-    this.writeReadingLog(readingLog.clearAll(this.readReadingLog(), Date.now()));
+    const before = this.readReadingLog();
+    this.writeReadingLog(readingLog.clearAll(before, Date.now()));
     this.activeReadingSessionId = null;
+    before.forEach((r) => this.markDirty(`s:${r.id}`));
     this.notifyLocalChange();
+  }
+
+  // --- Bookmark merge (order independent): live copies newer than the latest removal survive, the oldest keeps the add time ---
+  private resolveBookmarks(all: BookmarkRecord[]): BookmarkRecord[] {
+    const groups = new Map<string, BookmarkRecord[]>();
+    for (const b of all) {
+      const l = groups.get(b.verseKey);
+      if (l) l.push(b);
+      else groups.set(b.verseKey, [b]);
+    }
+    const cutoff = Date.now() - TOMBSTONE_MAX_AGE_MS;
+    const out: BookmarkRecord[] = [];
+    for (const list of groups.values()) {
+      const removals = list.filter((b) => b.deleted);
+      const lastRemoval = removals.length ? Math.max(...removals.map((b) => b.timestamp)) : -1;
+      const alive = list.filter((b) => !b.deleted && b.timestamp > lastRemoval);
+      if (alive.length) out.push(alive.reduce((x, y) => (y.timestamp < x.timestamp ? y : x)));
+      else if (removals.length) {
+        const t = removals.reduce((x, y) => (y.timestamp > x.timestamp ? y : x));
+        if (t.timestamp > cutoff) out.push(t);
+      }
+    }
+    return out;
+  }
+
+  // --- Delta sync with the cloud: one record per reading / bookmark / device position; only changes travel ---
+  private dirty: Set<string> | null = null;
+  private pendingListeners = new Set<() => void>();
+
+  private loadDirty(): Set<string> {
+    if (!this.dirty) this.dirty = new Set((this.getItem("sync_dirty") ?? "").split(";").filter(Boolean));
+    return this.dirty;
+  }
+  private saveDirty(): void {
+    this.setItem("sync_dirty", Array.from(this.loadDirty()).join(";"));
+  }
+  private markDirty(token: string): void {
+    const d = this.loadDirty();
+    if (!d.has(token)) {
+      d.add(token);
+      this.saveDirty();
+    }
+  }
+
+  isAutoSyncEnabled(): boolean {
+    return this.getItem("cloud_auto_sync") !== "0";
+  }
+  setAutoSyncEnabled(enabled: boolean): void {
+    this.setItem("cloud_auto_sync", enabled ? "1" : "0");
+  }
+  /** Cloud time (as "seconds.nanos" in one string) of the newest change already pulled. */
+  getSyncCursor(): { seconds: number; nanos: number } {
+    const p = (this.getItem("sync_cursor") ?? "0.0").split(".");
+    return { seconds: parseInt(p[0], 10) || 0, nanos: parseInt(p[1] ?? "0", 10) || 0 };
+  }
+  setSyncCursor(seconds: number, nanos: number): void {
+    this.setItem("sync_cursor", `${seconds}.${nanos}`);
+  }
+  getPendingCount(): number {
+    return this.loadDirty().size;
+  }
+  /** Everything on this device is sent once (data from before delta sync, or imported from the old cloud copy). */
+  markEverythingDirty(): void {
+    const d = this.loadDirty();
+    this.readReadingLog().forEach((r) => d.add(`s:${r.id}`));
+    this.readBookmarkRecords().forEach((b) => d.add(`b:${b.surahId}_${b.verseNumber}`));
+    if (this.getLastReadPosition()) d.add("d");
+    this.saveDirty();
+    this.pendingListeners.forEach((cb) => cb());
+  }
+  isLegacyMigrated(uid: string): boolean { return this.getItem(`legacy_migrated_${uid}`) === "1"; }
+  setLegacyMigrated(uid: string): void { this.setItem(`legacy_migrated_${uid}`, "1"); }
+  isDeltaInitialized(): boolean { return this.getItem("delta_init") === "1"; }
+  setDeltaInitialized(): void { this.setItem("delta_init", "1"); }
+
+  getPendingChanges(): PendingChanges {
+    const d = this.loadDirty();
+    const sessions = this.readReadingLog().filter((r) => d.has(`s:${r.id}`));
+    const bookmarks: BookmarkSync[] = this.readBookmarkRecords()
+      .filter((b) => d.has(`b:${b.surahId}_${b.verseNumber}`))
+      .map((b) => ({ surah: b.surahId, verse: b.verseNumber, ts: b.timestamp, deleted: b.deleted, src: b.source }));
+    const pos = this.getLastReadPosition();
+    const device: DevicePos | null = d.has("d") && pos ? { src: SRC_WEB, surah: pos.surahId, verse: pos.verseNumber, ts: this.getLastReadTs() } : null;
+    return { sessions, bookmarks, device };
+  }
+
+  /** These were stored in the cloud: they are no longer pending (unless they changed again meanwhile). */
+  markPushed(p: PendingChanges): void {
+    const d = this.loadDirty();
+    const sess = new Map(this.readReadingLog().map((r) => [r.id, r]));
+    for (const r of p.sessions) {
+      const cur = sess.get(r.id);
+      if (cur && readingLog.signature([cur]) === readingLog.signature([r])) d.delete(`s:${r.id}`);
+    }
+    const bms = new Map(this.readBookmarkRecords().map((b) => [`${b.surahId}_${b.verseNumber}`, b]));
+    for (const b of p.bookmarks) {
+      const cur = bms.get(`${b.surah}_${b.verse}`);
+      if (cur && cur.timestamp === b.ts && cur.deleted === b.deleted && cur.source === b.src) d.delete(`b:${b.surah}_${b.verse}`);
+    }
+    if (p.device) {
+      const pos = this.getLastReadPosition();
+      if (pos && pos.surahId === p.device.surah && pos.verseNumber === p.device.verse && this.getLastReadTs() === p.device.ts) d.delete("d");
+    }
+    this.saveDirty();
+    this.pendingListeners.forEach((cb) => cb());
+  }
+
+  /** Merges what was pulled from the cloud into this device. Returns whether anything on this device changed. */
+  applyPulled(sessions: ReadingSession[], bookmarks: BookmarkSync[], devices: DevicePos[]): boolean {
+    const now = Date.now();
+    let changed = false;
+    if (sessions.length) {
+      const local = this.readReadingLog();
+      const merged = readingLog.merge(local, sessions, now);
+      if (readingLog.signature(merged) !== readingLog.signature(readingLog.prune(local, now))) {
+        this.writeReadingLog(merged);
+        changed = true;
+      }
+      const byId = new Map(merged.map((r) => [r.id, r]));
+      for (const r of sessions) {
+        const m = byId.get(r.id);
+        if (m && readingLog.signature([m]) !== readingLog.signature([r])) this.markDirty(`s:${r.id}`);
+      }
+    }
+    if (bookmarks.length) {
+      const local = this.readBookmarkRecords();
+      const remote: BookmarkRecord[] = bookmarks.map((b) => ({ surahId: b.surah, verseNumber: b.verse, timestamp: b.ts, verseKey: `${b.surah}:${b.verse}`, deleted: b.deleted, source: b.src }));
+      const resolved = this.resolveBookmarks([...local, ...remote]);
+      const sig = (l: BookmarkRecord[]) => l.map((b) => `${b.verseKey}|${b.timestamp}|${b.deleted ? 1 : 0}|${b.source}`).sort().join(";");
+      if (sig(resolved) !== sig(local)) {
+        this.writeBookmarkRecords(resolved);
+        changed = true;
+      }
+      const byKey = new Map(resolved.map((b) => [b.verseKey, b]));
+      for (const r of remote) {
+        const m = byKey.get(r.verseKey);
+        if (m && sig([m]) !== sig([r])) this.markDirty(`b:${r.surahId}_${r.verseNumber}`);
+      }
+    }
+    for (const d of devices) {
+      if (d.surah < 1 || d.surah > 114 || d.verse < 1) continue;
+      if (d.src === SRC_WEB) {
+        const localTs = this.getLastReadTs();
+        if (d.ts > localTs) {
+          this.writeLastRead(d.surah, d.verse, d.ts);
+          changed = true;
+        } else if (d.ts < localTs) this.markDirty("d");
+      } else {
+        const cur = this.getOtherLastRead();
+        if (!cur || d.ts > cur.ts) {
+          this.saveOtherLastRead(d.surah, d.verse, d.ts);
+          changed = true;
+        }
+      }
+    }
+    if (changed) this.remoteAppliedListeners.forEach((cb) => cb());
+    return changed;
+  }
+
+  onPendingChange(cb: () => void): () => void {
+    this.pendingListeners.add(cb);
+    return () => this.pendingListeners.delete(cb);
   }
 
   // --- Change notifications (cloud sync) ---
@@ -635,6 +819,7 @@ class QuranRepository {
 
   private notifyLocalChange(): void {
     this.localChangeListeners.forEach((cb) => cb());
+    this.pendingListeners.forEach((cb) => cb());
   }
 
   generateBackupFileName(): string {
@@ -663,7 +848,7 @@ class QuranRepository {
     if (lastRead) {
       const sName = this.surahMap.get(lastRead.surahId)?.nameArabic ?? "";
       lines.push(
-        `  <lastRead surah="${lastRead.surahId}" surahName="${escapeXmlAttr(sName)}" verse="${lastRead.verseNumber}" updatedAt="${this.getLastReadTs()}" />`
+        `  <lastRead surah="${lastRead.surahId}" surahName="${escapeXmlAttr(sName)}" verse="${lastRead.verseNumber}" updatedAt="${this.getLastReadTs()}" src="${SRC_WEB}" />`
       );
     }
 
@@ -671,7 +856,7 @@ class QuranRepository {
     for (const bm of records) {
       const sName = this.surahMap.get(bm.surahId)?.nameArabic ?? "";
       lines.push(
-        `    <bookmark surah="${bm.surahId}" surahName="${escapeXmlAttr(sName)}" verse="${bm.verseNumber}" timestamp="${bm.timestamp}"${bm.deleted ? ' deleted="1"' : ""} />`
+        `    <bookmark surah="${bm.surahId}" surahName="${escapeXmlAttr(sName)}" verse="${bm.verseNumber}" timestamp="${bm.timestamp}"${bm.deleted ? ' deleted="1"' : ""}${bm.source ? ` o="${bm.source}"` : ""} />`
       );
     }
     lines.push(`  </bookmarks>`);
@@ -681,7 +866,7 @@ class QuranRepository {
     lines.push(`  <readingLog count="${sessions.filter((r) => !r.deleted).length}">`);
     for (const r of sessions) {
       lines.push(
-        `    <s i="${escapeXmlAttr(r.id)}" r="${r.surah}" f="${r.from}" t="${r.to}" a="${r.startMs}" e="${r.endMs}"${r.deleted ? ' d="1"' : ""} />`
+        `    <s i="${escapeXmlAttr(r.id)}" r="${r.surah}" f="${r.from}" t="${r.to}" a="${r.startMs}" e="${r.endMs}"${r.deleted ? ' d="1"' : ""}${r.src ? ` o="${r.src}"` : ""} />`
       );
     }
     lines.push(`  </readingLog>`);
@@ -698,19 +883,19 @@ class QuranRepository {
     return this.buildXml(APP_VERSION, true);
   }
 
-  private parseBackupXml(xmlContent: string): { lastRead: (LastReadPosition & { ts: number }) | null; bookmarks: BookmarkRecord[]; sessions: ReadingSession[] } {
+  private parseBackupXml(xmlContent: string): { lastRead: (LastReadPosition & { ts: number; src: string }) | null; bookmarks: BookmarkRecord[]; sessions: ReadingSession[] } {
     const doc = new DOMParser().parseFromString(xmlContent, "application/xml");
     if (doc.querySelector("parsererror")) {
       throw new Error("Invalid XML");
     }
-    let lastRead: (LastReadPosition & { ts: number }) | null = null;
+    let lastRead: (LastReadPosition & { ts: number; src: string }) | null = null;
     const lastReadEl = doc.querySelector("lastRead");
     if (lastReadEl) {
       const s = parseInt(lastReadEl.getAttribute("surah") ?? "", 10);
       const v = parseInt(lastReadEl.getAttribute("verse") ?? "", 10);
       const ts = parseInt(lastReadEl.getAttribute("updatedAt") ?? "", 10);
       if (s >= 1 && s <= 114 && v >= 1) {
-        lastRead = { surahId: s, verseNumber: v, ts: Number.isFinite(ts) && ts > 0 ? ts : 1 };
+        lastRead = { surahId: s, verseNumber: v, ts: Number.isFinite(ts) && ts > 0 ? ts : 1, src: lastReadEl.getAttribute("src") ?? "" };
       }
     }
     const bookmarks: BookmarkRecord[] = [];
@@ -719,7 +904,7 @@ class QuranRepository {
       const v = parseInt(el.getAttribute("verse") ?? "", 10);
       const ts = parseInt(el.getAttribute("timestamp") ?? "", 10) || Date.now();
       if (s >= 1 && s <= 114 && v >= 1) {
-        bookmarks.push({ surahId: s, verseNumber: v, timestamp: ts, verseKey: `${s}:${v}`, deleted: el.getAttribute("deleted") === "1" });
+        bookmarks.push({ surahId: s, verseNumber: v, timestamp: ts, verseKey: `${s}:${v}`, deleted: el.getAttribute("deleted") === "1", source: el.getAttribute("o") ?? "" });
       }
     });
     const sessions: ReadingSession[] = [];
@@ -731,7 +916,7 @@ class QuranRepository {
       const startMs = parseInt(el.getAttribute("a") ?? "", 10);
       const endMs = parseInt(el.getAttribute("e") ?? "", 10);
       if (id && surah >= 1 && surah <= 114 && from >= 1 && to >= from && Number.isFinite(startMs) && Number.isFinite(endMs)) {
-        sessions.push({ id, surah, from, to, startMs, endMs, deleted: el.getAttribute("d") === "1" });
+        sessions.push({ id, surah, from, to, startMs, endMs, deleted: el.getAttribute("d") === "1", src: el.getAttribute("o") ?? "" });
       }
     });
     return { lastRead, bookmarks, sessions };
@@ -777,19 +962,18 @@ class QuranRepository {
     const localLast = this.getLastReadPosition();
     const localTs = this.getLastReadTs();
 
-    const byKey = new Map<string, BookmarkRecord>();
-    for (const b of [...localRecords, ...remote.bookmarks]) {
-      const cur = byKey.get(b.verseKey);
-      if (!cur || b.timestamp > cur.timestamp || (b.timestamp === cur.timestamp && b.deleted)) byKey.set(b.verseKey, b);
-    }
-    const cutoff = Date.now() - TOMBSTONE_MAX_AGE_MS;
-    const merged = Array.from(byKey.values()).filter((b) => !b.deleted || b.timestamp > cutoff);
+    const merged = this.resolveBookmarks([...localRecords, ...remote.bookmarks]);
 
+    // A position written by the Android app belongs to the Android card; the web keeps its own.
     let last: { surahId: number; verseNumber: number; ts: number } | null = localLast ? { ...localLast, ts: localTs } : null;
-    if (remote.lastRead && (!last || remote.lastRead.ts > last.ts)) last = remote.lastRead;
+    let otherFromRemote: { surahId: number; verseNumber: number; ts: number } | null = null;
+    if (remote.lastRead) {
+      if (remote.lastRead.src === "a") otherFromRemote = remote.lastRead;
+      else if (!last || remote.lastRead.ts > last.ts) last = remote.lastRead;
+    }
 
     const sig = (list: BookmarkRecord[]) =>
-      list.map((b) => `${b.verseKey}|${b.timestamp}|${b.deleted ? 1 : 0}`).sort().join(";");
+      list.map((b) => `${b.verseKey}|${b.timestamp}|${b.deleted ? 1 : 0}|${b.source}`).sort().join(";");
     const lastSig = (l: { surahId: number; verseNumber: number; ts: number } | null) => (l ? `${l.surahId}:${l.verseNumber}@${l.ts}` : "");
 
     const nowMs = Date.now();
@@ -811,6 +995,10 @@ class QuranRepository {
       this.writeBookmarkRecords(merged);
       this.writeReadingLog(mergedSessions);
       if (last) this.writeLastRead(last.surahId, last.verseNumber, last.ts);
+      if (otherFromRemote) {
+        const cur = this.getOtherLastRead();
+        if (!cur || otherFromRemote.ts > cur.ts) this.saveOtherLastRead(otherFromRemote.surahId, otherFromRemote.verseNumber, otherFromRemote.ts);
+      }
       this.remoteAppliedListeners.forEach((cb) => cb());
     }
     return { changedLocal, needsPush };

@@ -62,6 +62,7 @@ export const App: React.FC = () => {
   const [lastRead, setLastRead] = useState<LastReadPosition | null>(() =>
     quranRepo.getLastReadPosition()
   );
+  const [otherLastRead, setOtherLastRead] = useState(() => quranRepo.getOtherLastRead());
   const [bookmarks, setBookmarks] = useState<BookmarkEntry[]>(() => quranRepo.getBookmarks());
   const [showSettingsDialog, setShowSettingsDialog] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
@@ -72,6 +73,7 @@ export const App: React.FC = () => {
     void startCloudSync();
     return quranRepo.onRemoteApplied(() => {
       setLastRead(quranRepo.getLastReadPosition());
+      setOtherLastRead(quranRepo.getOtherLastRead());
       setBookmarks(quranRepo.getBookmarks());
       setHistoryRefreshKey((k) => k + 1);
     });
@@ -342,6 +344,7 @@ export const App: React.FC = () => {
           colors={colors}
           isTajweedEnabled={isTajweedEnabled}
           lastRead={lastRead}
+          otherLastRead={otherLastRead}
           bookmarks={bookmarks}
           onOpenSurah={handleOpenSurah}
           onOpenSurahFromVoice={handleOpenSurahFromVoice}

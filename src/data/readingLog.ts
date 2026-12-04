@@ -18,6 +18,46 @@ export interface ReadingSession {
   endMs: number;
   /** A removed entry, kept (dated) so that the removal reaches the other devices. */
   deleted: boolean;
+  /** Where it was read: "a" (Android), "w" (web), or "" when unknown (written by an older version). */
+  src: string;
+}
+
+export const SRC_ANDROID = "a";
+export const SRC_WEB = "w";
+
+/** A bookmark as it travels to / from the cloud. */
+export interface BookmarkSync {
+  surah: number;
+  verse: number;
+  ts: number;
+  deleted: boolean;
+  src: string;
+}
+
+/** The last reading position of one device. */
+export interface DevicePos {
+  src: string;
+  surah: number;
+  verse: number;
+  ts: number;
+}
+
+export interface PendingChanges {
+  sessions: ReadingSession[];
+  bookmarks: BookmarkSync[];
+  device: DevicePos | null;
+}
+
+/** One row of the history page: readings of one surah, same day, that join up. */
+export interface HistoryRow {
+  ids: string[];
+  surah: number;
+  from: number;
+  to: number;
+  startMs: number;
+  endMs: number;
+  sources: string[];
+  parts: ReadingSession[];
 }
 
 export const MIN_DWELL_MS = 3_000;
@@ -37,7 +77,8 @@ export function credit(
   verse: number,
   now: number,
   newId: () => string,
-  startHint: number | null = null
+  startHint: number | null = null,
+  src = ""
 ): { list: ReadingSession[]; id: string } {
   const active = activeId === null ? undefined : list.find((s) => s.id === activeId && !s.deleted);
   const continues =
@@ -59,7 +100,7 @@ export function credit(
     startHint !== null && startHint >= 1 && startHint <= verse && verse - startHint <= START_HINT_MAX_BACK
       ? startHint
       : verse;
-  const created: ReadingSession = { id: newId(), surah, from: first, to: verse, startMs: now, endMs: now, deleted: false };
+  const created: ReadingSession = { id: newId(), surah, from: first, to: verse, startMs: now, endMs: now, deleted: false, src };
   return { list: [...list, created], id: created.id };
 }
 
@@ -77,7 +118,7 @@ export function merge(a: ReadingSession[], b: ReadingSession[], now: number): Re
   const byId = new Map<string, ReadingSession>();
   for (const s of [...a, ...b]) {
     const cur = byId.get(s.id);
-    if (!cur || s.endMs > cur.endMs || (s.endMs === cur.endMs && s.deleted && !cur.deleted)) byId.set(s.id, s);
+    if (!cur || s.endMs > cur.endMs || (s.endMs === cur.endMs && ((s.deleted && !cur.deleted) || (!cur.src && !!s.src)))) byId.set(s.id, s);
   }
   return prune(Array.from(byId.values()), now);
 }
@@ -99,7 +140,54 @@ export function live(list: ReadingSession[]): ReadingSession[] {
 
 export function signature(list: ReadingSession[]): string {
   return list
-    .map((s) => `${s.id}|${s.surah}|${s.from}|${s.to}|${s.startMs}|${s.endMs}|${s.deleted ? 1 : 0}`)
+    .map((s) => `${s.id}|${s.surah}|${s.from}|${s.to}|${s.startMs}|${s.endMs}|${s.deleted ? 1 : 0}|${s.src}`)
     .sort()
     .join(";");
+}
+
+function dayOf(ms: number): number {
+  const d = new Date(ms);
+  return d.getFullYear() * 1000 + Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 86400000);
+}
+
+/**
+ * The rows of the history page. Every reading stays a separate record (with its own source and original time); only the
+ * display joins readings of the same surah, read on the same (local) day, whose verses touch or overlap, whichever device
+ * they were read on. Rows are ordered by the original reading time, newest first.
+ */
+export function group(sessions: ReadingSession[]): HistoryRow[] {
+  const rows: HistoryRow[] = [];
+  const bySurah = new Map<number, ReadingSession[]>();
+  for (const s of sessions) {
+    if (s.deleted) continue;
+    const l = bySurah.get(s.surah);
+    if (l) l.push(s);
+    else bySurah.set(s.surah, [s]);
+  }
+  for (const ofSurah of bySurah.values()) {
+    const open: HistoryRow[] = [];
+    for (const s of ofSurah.sort((a, b) => a.startMs - b.startMs)) {
+      let i = -1;
+      for (let k = open.length - 1; k >= 0; k--) {
+        const o = open[k];
+        if (dayOf(o.startMs) === dayOf(s.startMs) && s.from <= o.to + 1 && s.to >= o.from - 1) { i = k; break; }
+      }
+      if (i >= 0) {
+        const c = open[i];
+        open[i] = {
+          ...c,
+          ids: [...c.ids, s.id],
+          from: Math.min(c.from, s.from),
+          to: Math.max(c.to, s.to),
+          endMs: Math.max(c.endMs, s.endMs),
+          sources: s.src && !c.sources.includes(s.src) ? [...c.sources, s.src] : c.sources,
+          parts: [...c.parts, s],
+        };
+      } else {
+        open.push({ ids: [s.id], surah: s.surah, from: s.from, to: s.to, startMs: s.startMs, endMs: s.endMs, sources: s.src ? [s.src] : [], parts: [s] });
+      }
+    }
+    rows.push(...open);
+  }
+  return rows.sort((a, b) => b.startMs - a.startMs);
 }
