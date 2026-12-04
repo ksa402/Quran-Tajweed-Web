@@ -359,15 +359,47 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
     return () => window.clearTimeout(t);
   }, [surahId, currentReadingVerseNumber, onSaveReadingPosition]);
 
-  // Reading history: a verse that stays in front of the reader long enough counts as read
+  // Reading history. Two things decide which verses count as read:
+  //  - Voice tracking on: the verses the tracker recognised (not wherever the screen happens to be).
+  //  - Scrolling (by hand or auto-scroll): a verse that stays in front of the reader long enough.
+  // While voice tracking runs the screen follows the voice, so scrolling does not count. After it stops, scrolling counts
+  // again only once the reader scrolls (or starts auto-scroll) themselves, so the verses the voice auto-scroll merely
+  // brought into view are not credited and the session ends where the voice did.
+  const voiceActive = tilawaState.isListening;
+  const userActedRef = useRef<boolean>(!tilawaState.isListening);
+  const [userActedSinceVoice, setUserActedSinceVoice] = useState<boolean>(userActedRef.current);
+  const markUserActed = useCallback(() => {
+    if (!userActedRef.current) {
+      userActedRef.current = true;
+      setUserActedSinceVoice(true);
+    }
+  }, []);
   useEffect(() => {
+    if (voiceActive) {
+      userActedRef.current = false;
+      setUserActedSinceVoice(false);
+    }
+  }, [voiceActive]);
+  useEffect(() => {
+    if (autoScrollActive) markUserActed();
+  }, [autoScrollActive, markUserActed]);
+
+  useEffect(() => {
+    if (voiceActive || !userActedSinceVoice) return;
     const t = window.setTimeout(() => {
       if (!isLayoutTransitioningRef.current) {
         quranRepo.recordReading(surahId, currentReadingVerseNumber, topVerseRef.current);
       }
     }, MIN_DWELL_MS);
     return () => window.clearTimeout(t);
-  }, [surahId, currentReadingVerseNumber]);
+  }, [surahId, currentReadingVerseNumber, voiceActive, userActedSinceVoice]);
+
+  const voiceAyah = tilawaState.activeWord?.ayah ?? 0;
+  const voiceSurah = tilawaState.activeWord?.surah ?? 0;
+  useEffect(() => {
+    if (!voiceActive || tilawaState.trackingState !== "locked" || voiceSurah !== surahId || voiceAyah < 1) return;
+    quranRepo.recordReading(surahId, voiceAyah);
+  }, [voiceActive, tilawaState.trackingState, voiceSurah, voiceAyah, surahId]);
 
   // Smooth 60/120fps auto-scroll loop with sub-pixel accumulation (works at all speeds down to 0.25x!)
   useEffect(() => {
@@ -809,6 +841,7 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
         ref={scrollContainerRef}
         onScroll={handleScroll}
         onWheel={() => {
+          markUserActed();
           if (!autoScrollActive && controlsVisible) setControlsVisible(false);
         }}
         onTouchStart={(e) => {
@@ -818,6 +851,7 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
           const startY = touchStartYRef.current;
           const curY = e.touches[0]?.clientY;
           if (startY !== null && curY !== undefined && Math.abs(curY - startY) > 14) {
+            markUserActed();
             if (!autoScrollActive && controlsVisible) setControlsVisible(false);
             touchStartYRef.current = null;
           }
