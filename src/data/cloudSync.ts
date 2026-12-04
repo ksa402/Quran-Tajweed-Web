@@ -21,8 +21,10 @@ const firebaseConfig = {
 
 const SIGNED_IN_FLAG = "quran_tajweed_web_cloud_signed_in";
 const REDIRECT_FLAG = "quran_tajweed_web_cloud_redirect";
-/** Local changes are sent after this quiet period (reading moves the last-read position all the time). */
-const PUSH_DELAY_MS = 8000;
+/** Local changes are sent at most this long after the first unsent change (reading keeps changing the position, so it is a fixed interval, not a quiet period). */
+const PUSH_DELAY_MS = 30_000;
+/** While the page is open, the other device's changes are pulled this often. */
+const PULL_INTERVAL_MS = 60_000;
 
 export type CloudSyncStatus = "signedOut" | "signingIn" | "syncing" | "synced" | "error";
 
@@ -198,7 +200,7 @@ export function syncNow(): Promise<void> {
 
 function schedulePush(): void {
   if (!state.user || !quranRepo.isAutoSyncEnabled()) return;
-  if (pushTimer !== null) window.clearTimeout(pushTimer);
+  if (pushTimer !== null) return; // already scheduled: the interval is fixed, not restarted by every change
   pushTimer = window.setTimeout(() => {
     pushTimer = null;
     void syncNow();
@@ -225,8 +227,14 @@ export async function startCloudSync(): Promise<void> {
   document.addEventListener("visibilitychange", () => {
     if (!state.user || !quranRepo.isAutoSyncEnabled()) return;
     if (document.visibilityState === "visible") void syncNow();
-    else if (pushTimer !== null) void syncNow();
+    else if (quranRepo.getPendingCount() > 0) void syncNow();
   });
+  window.addEventListener("pagehide", () => {
+    if (state.user && quranRepo.isAutoSyncEnabled() && quranRepo.getPendingCount() > 0) void syncNow();
+  });
+  window.setInterval(() => {
+    if (state.user && quranRepo.isAutoSyncEnabled() && document.visibilityState === "visible") void syncNow();
+  }, PULL_INTERVAL_MS);
 
   if (!flag(SIGNED_IN_FLAG) && !flag(REDIRECT_FLAG)) return;
   try {
