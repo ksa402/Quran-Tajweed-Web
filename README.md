@@ -77,3 +77,13 @@ npm run build    # Build production bundle into dist/
 - The Quran fonts (King Fahd Quran Printing Complex) and Quran text/Tajweed data belong to their respective owners and remain subject to their terms.
 - On-device voice recitation tracking uses **[Tilawa](https://github.com/yazinsai/tilawa)** (MIT License) and **ONNX Runtime Web** (MIT License).
 - **Support Developer:** https://buymeacoffee.com/ksa402
+
+## ☁️ Cloud sync (Google account) / المزامنة السحابية
+
+Sign in with Google in **Settings → Account & Cloud Sync** to keep your last reading position and bookmarks in sync with the Android app.
+سجّل الدخول بحساب جوجل من **الإعدادات ← الحساب والمزامنة السحابية** لمزامنة آخر قراءة والعلامات المرجعية مع تطبيق الأندرويد.
+
+- The backup is the same XML as the file export, stored in one Firestore document per user (`users/{uid}`) that only that user can read or write (`firestore.rules`).
+- The newest change to each bookmark / the last-read position wins; removals sync too.
+- Firebase is loaded only after you tap sign-in, so the reader stays light for everyone else. It runs on the free Firebase (Spark) plan; no Analytics.
+- Deploy rules: `firebase deploy --only firestore` (project `quran-tajweed-7e82f`).

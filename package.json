@@ -1,7 +1,7 @@
 {
   "name": "quran-tajweed-web",
   "private": true,
-  "version": "2.7.2",
+  "version": "2.8.0",
   "type": "module",
   "description": "Quran Tajweed — Web-native edition with 604 Madinah Mushaf fonts, color-coded Tajweed, and on-device Tilawa v2 AI voice recitation tracking",
   "scripts": {
@@ -12,6 +12,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "firebase": "^13.4.0",
     "onnxruntime-web": "^1.21.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

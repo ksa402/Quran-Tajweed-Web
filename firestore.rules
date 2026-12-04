@@ -1,0 +1,14 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // One document per signed-in user holding that user's backup (XML). Nobody else can read or write it.
+    match /users/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['xml', 'updatedAt'])
+        && request.resource.data.xml is string
+        && request.resource.data.xml.size() < 200000
+        && request.resource.data.updatedAt is timestamp;
+    }
+  }
+}

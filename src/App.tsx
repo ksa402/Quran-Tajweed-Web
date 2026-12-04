@@ -13,6 +13,7 @@ import { tilawaEngine } from "./engine/tilawaWebEngine";
 import { HomeScreen } from "./components/HomeScreen";
 import { ContinuousReaderScreen } from "./components/ContinuousReaderScreen";
 import { SettingsModal } from "./components/SettingsModal";
+import { startCloudSync } from "./data/cloudSync";
 
 export const App: React.FC = () => {
   const [isReady, setIsReady] = useState(quranRepo.isLoaded);
@@ -62,6 +63,27 @@ export const App: React.FC = () => {
   );
   const [bookmarks, setBookmarks] = useState<BookmarkEntry[]>(() => quranRepo.getBookmarks());
   const [showSettingsDialog, setShowSettingsDialog] = useState(false);
+
+  // Cloud sync: restore the Google sign-in (if any) and sync on start; refresh the screen when another device's data arrives.
+  useEffect(() => {
+    void startCloudSync();
+    return quranRepo.onRemoteApplied(() => {
+      setLastRead(quranRepo.getLastReadPosition());
+      setBookmarks(quranRepo.getBookmarks());
+    });
+  }, []);
+
+  // Settings is a full page: the browser/phone Back button returns to the reader instead of leaving the app.
+  useEffect(() => {
+    if (!showSettingsDialog) return;
+    window.history.pushState({ qtSettings: true }, "");
+    const onPop = () => setShowSettingsDialog(false);
+    window.addEventListener("popstate", onPop);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      if (window.history.state?.qtSettings) window.history.back();
+    };
+  }, [showSettingsDialog]);
 
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);

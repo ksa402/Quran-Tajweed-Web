@@ -8,6 +8,7 @@ import {
 import type { AppThemeId, ThemeColors } from "../data/themes";
 import { tilawaEngine, useTilawaState } from "../engine/tilawaWebEngine";
 import { offlineManager, useOfflineState } from "../data/offlineManager";
+import { preloadCloud, signInWithGoogle, signOutOfCloud, syncNow, useCloudSync } from "../data/cloudSync";
 
 interface SettingsModalProps {
   strings: AppStrings;
@@ -106,128 +107,63 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   return (
     <>
-      <div className="qt-modal-backdrop" onClick={onDismiss}>
+      <div
+        className="qt-settings-page"
+        dir={strings.isArabic ? "rtl" : "ltr"}
+        style={{ backgroundColor: colors.background }}
+      >
+        {/* Top bar */}
         <div
-          dir={strings.isArabic ? "rtl" : "ltr"}
-          onClick={(e) => e.stopPropagation()}
           style={{
-            width: "100%",
-            maxWidth: 520,
-            height: "100%",
-            maxHeight: "calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))",
-            borderRadius: 24,
-            backgroundColor: colors.cardSurface,
-            border: `1px solid ${colors.cardBorder}`,
             display: "flex",
-            flexDirection: "column",
-            overflow: "hidden",
-            boxShadow: "0 20px 60px rgba(0,0,0,0.55)",
+            alignItems: "center",
+            gap: 12,
+            padding: "calc(12px + env(safe-area-inset-top, 0px)) 16px 12px",
+            flexShrink: 0,
+            backgroundColor: colors.cardSurface,
+            borderBottom: `1px solid ${colors.cardBorder}`,
           }}
         >
-          {/* 1. Fixed Top Header */}
-          <div
+          <button
+            onClick={onDismiss}
+            aria-label={strings.settingsBack}
             style={{
+              width: 40,
+              height: 40,
+              borderRadius: "50%",
+              backgroundColor: colors.pillBackground,
+              border: `1px solid ${colors.pillBorder}`,
+              color: colors.textPrimary,
+              fontSize: 18,
+              fontWeight: 700,
               display: "flex",
-              justifyContent: "space-between",
               alignItems: "center",
-              padding: "14px 20px",
+              justifyContent: "center",
               flexShrink: 0,
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <div
-                style={{
-                  width: 38,
-                  height: 38,
-                  borderRadius: 12,
-                  backgroundColor: `${colors.accentEmerald}29`,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: 20,
-                }}
-              >
-                ⚙
-              </div>
-              <div>
-                <div style={{ color: colors.textPrimary, fontSize: 18, fontWeight: 700 }}>
-                  {strings.settingsTitle}
-                </div>
-                <div style={{ color: colors.textSubtle, fontSize: 11.5 }}>
-                  {strings.settingsSubtitle}
-                </div>
-              </div>
+            {strings.isArabic ? "→" : "←"}
+          </button>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ color: colors.textPrimary, fontSize: 19, fontWeight: 800 }}>
+              {strings.settingsTitle}
             </div>
-            <button
-              onClick={onDismiss}
-              style={{
-                width: 34,
-                height: 34,
-                borderRadius: "50%",
-                backgroundColor: colors.pillBackground,
-                border: `1px solid ${colors.pillBorder}`,
-                color: colors.textPrimary,
-                fontSize: 14,
-                fontWeight: 700,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              ✕
-            </button>
+            <div style={{ color: colors.textSubtle, fontSize: 12 }}>{strings.settingsSubtitle}</div>
           </div>
+        </div>
 
-          <div style={dividerStyle} />
+        {/* Page body: two columns on wide screens, one column on phones */}
+        <div className="qt-settings-body">
+          <div className="qt-settings-grid">
+            <div className="qt-settings-col">
+            <div className="qt-settings-group-title" style={{ color: colors.textSubtle }}>
+              {strings.settingsGroupAccount}
+            </div>
 
-          {/* 2. Scrollable Content */}
-          <div
-            style={{
-              flex: 1,
-              overflowY: "auto",
-              padding: "14px 16px",
-              display: "flex",
-              flexDirection: "column",
-              gap: 14,
-            }}
-          >
-            {/* SECTION 1: LANGUAGE */}
-            <div style={sectionStyle}>
-              <div style={{ color: colors.accentEmerald, fontSize: 13, fontWeight: 700 }}>
-                {strings.languageSectionTitle}
-              </div>
-              <div style={{ display: "flex", gap: 8 }}>
-                {(
-                  [
-                    ["system", strings.langSystem],
-                    ["ar", strings.langArabic],
-                    ["en", strings.langEnglish],
-                  ] as [AppLanguageCode, string][]
-                ).map(([code, label]) => {
-                  const sel = code === currentLanguage;
-                  return (
-                    <button
-                      key={code}
-                      onClick={() => onLanguageSelect(code)}
-                      style={{
-                        flex: 1,
-                        borderRadius: 12,
-                        backgroundColor: sel ? `${colors.accentEmerald}2e` : colors.cardSurface,
-                        border: `${sel ? "1.5px" : "1px"} solid ${
-                          sel ? colors.accentEmerald : colors.pillBorder
-                        }`,
-                        color: sel ? colors.accentEmerald : colors.textPrimary,
-                        fontSize: 12.5,
-                        fontWeight: sel ? 700 : 500,
-                        padding: "9px 6px",
-                        textAlign: "center",
-                      }}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
-              </div>
+            <CloudAccountSection strings={strings} colors={colors} sectionStyle={sectionStyle} />
+
+            <div className="qt-settings-group-title" style={{ color: colors.textSubtle }}>
+              {strings.settingsGroupDisplay}
             </div>
 
             {/* SECTION 2: APPEARANCE (2x2 Grid) */}
@@ -279,6 +215,49 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   );
                 })}
               </div>
+            </div>
+
+            {/* SECTION 1: LANGUAGE */}
+            <div style={sectionStyle}>
+              <div style={{ color: colors.accentEmerald, fontSize: 13, fontWeight: 700 }}>
+                {strings.languageSectionTitle}
+              </div>
+              <div style={{ display: "flex", gap: 8 }}>
+                {(
+                  [
+                    ["system", strings.langSystem],
+                    ["ar", strings.langArabic],
+                    ["en", strings.langEnglish],
+                  ] as [AppLanguageCode, string][]
+                ).map(([code, label]) => {
+                  const sel = code === currentLanguage;
+                  return (
+                    <button
+                      key={code}
+                      onClick={() => onLanguageSelect(code)}
+                      style={{
+                        flex: 1,
+                        borderRadius: 12,
+                        backgroundColor: sel ? `${colors.accentEmerald}2e` : colors.cardSurface,
+                        border: `${sel ? "1.5px" : "1px"} solid ${
+                          sel ? colors.accentEmerald : colors.pillBorder
+                        }`,
+                        color: sel ? colors.accentEmerald : colors.textPrimary,
+                        fontSize: 12.5,
+                        fontWeight: sel ? 700 : 500,
+                        padding: "9px 6px",
+                        textAlign: "center",
+                      }}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="qt-settings-group-title" style={{ color: colors.textSubtle }}>
+              {strings.settingsGroupReading}
             </div>
 
             {/* SECTION 3: MUSHAF & READING */}
@@ -451,6 +430,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   />
                 </div>
               </div>
+            </div>
+            </div>
+            <div className="qt-settings-col">
+            <div className="qt-settings-group-title" style={{ color: colors.textSubtle }}>
+              {strings.settingsGroupVoice}
             </div>
 
             {/* SECTION 3.5: LOCAL AI VOICE RECITATION TRACKING */}
@@ -714,6 +698,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               )}
             </div>
 
+            <div className="qt-settings-group-title" style={{ color: colors.textSubtle }}>
+              {strings.settingsGroupData}
+            </div>
+
             {/* SECTION 3.7: OFFLINE MUSHAF DOWNLOAD (PWA) */}
             <div style={sectionStyle}>
               <div style={{ color: colors.accentEmerald, fontSize: 13, fontWeight: 700 }}>
@@ -905,6 +893,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
             </div>
 
+            <div className="qt-settings-group-title" style={{ color: colors.textSubtle }}>
+              {strings.settingsGroupAbout}
+            </div>
+
             {/* SECTION 4: KEEP SCREEN ON */}
             <div
               style={{
@@ -1004,17 +996,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 {strings.isArabic ? "◀" : "▶"}
               </span>
             </a>
+            </div>
           </div>
-
-          <div style={dividerStyle} />
-
-          {/* 3. Fixed Bottom Footer */}
-          <div style={{ padding: "12px 18px", flexShrink: 0 }}>
+          <div style={{ width: "100%", maxWidth: 520, margin: "22px auto 0" }}>
             <button
               onClick={onDismiss}
               style={{
                 width: "100%",
-                height: 46,
+                height: 48,
                 borderRadius: 999,
                 backgroundColor: colors.accentEmerald,
                 color: colors.isDark ? "#000000" : "#FFFFFF",
@@ -1036,6 +1025,105 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         />
       )}
     </>
+  );
+};
+
+
+const CloudAccountSection: React.FC<{
+  strings: AppStrings;
+  colors: ThemeColors;
+  sectionStyle: React.CSSProperties;
+}> = ({ strings, colors, sectionStyle }) => {
+  const cloud = useCloudSync();
+  useEffect(() => {
+    preloadCloud();
+  }, []);
+  const busy = cloud.status === "signingIn" || cloud.status === "syncing";
+  const time = cloud.lastSyncAt
+    ? new Date(cloud.lastSyncAt).toLocaleTimeString(strings.isArabic ? "ar" : "en", { hour: "2-digit", minute: "2-digit" })
+    : "";
+  let statusText = "";
+  let statusColor = colors.textSubtle;
+  if (cloud.status === "signingIn") statusText = strings.cloudSigningIn;
+  else if (cloud.status === "syncing") statusText = strings.cloudSyncing;
+  else if (cloud.status === "synced" && time) statusText = strings.cloudSyncedAt(time);
+  else if (cloud.status === "error" && cloud.error) {
+    statusText = cloud.error === "offline" ? strings.cloudErrorOffline : strings.cloudErrorGeneric(cloud.error);
+    statusColor = "#F87171";
+  } else if (cloud.status === "signedOut" && cloud.error) {
+    statusText = strings.cloudErrorGeneric(cloud.error);
+    statusColor = "#F87171";
+  }
+  const btn = (primary: boolean): React.CSSProperties => ({
+    flex: 1,
+    borderRadius: 12,
+    backgroundColor: primary ? `${colors.accentEmerald}2e` : colors.cardSurface,
+    border: `1px solid ${primary ? colors.accentEmerald : colors.pillBorder}`,
+    color: primary ? colors.accentEmerald : colors.textPrimary,
+    fontSize: 12.5,
+    fontWeight: 700,
+    padding: "10px 10px",
+    opacity: busy ? 0.6 : 1,
+  });
+  return (
+    <div style={sectionStyle}>
+      <div style={{ color: colors.accentEmerald, fontSize: 13, fontWeight: 700 }}>{strings.cloudSectionTitle}</div>
+      {cloud.user ? (
+        <>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            {cloud.user.photoURL ? (
+              <img
+                src={cloud.user.photoURL}
+                alt=""
+                referrerPolicy="no-referrer"
+                style={{ width: 40, height: 40, borderRadius: "50%", flexShrink: 0 }}
+              />
+            ) : (
+              <div
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: "50%",
+                  flexShrink: 0,
+                  backgroundColor: `${colors.accentEmerald}29`,
+                  color: colors.accentEmerald,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontWeight: 800,
+                }}
+              >
+                {(cloud.user.name || cloud.user.email || "?").charAt(0).toUpperCase()}
+              </div>
+            )}
+            <div style={{ minWidth: 0 }}>
+              <div style={{ color: colors.textPrimary, fontSize: 13.5, fontWeight: 700 }}>{cloud.user.name}</div>
+              <div style={{ color: colors.textSubtle, fontSize: 11.5, overflow: "hidden", textOverflow: "ellipsis" }} dir="ltr">
+                {cloud.user.email}
+              </div>
+            </div>
+          </div>
+          {statusText && <div style={{ color: statusColor, fontSize: 12, lineHeight: 1.45 }}>{statusText}</div>}
+          <div style={{ display: "flex", gap: 8 }}>
+            <button disabled={busy} onClick={() => void syncNow()} style={btn(true)}>
+              {strings.cloudSyncNowBtn}
+            </button>
+            <button disabled={busy} onClick={() => void signOutOfCloud()} style={btn(false)}>
+              {strings.cloudSignOutBtn}
+            </button>
+          </div>
+          <div style={{ color: colors.textSubtle, fontSize: 11, lineHeight: 1.45 }}>{strings.cloudSignedOutNote}</div>
+        </>
+      ) : (
+        <>
+          <div style={{ color: colors.textSubtle, fontSize: 11.5, lineHeight: 1.45 }}>{strings.cloudSectionDesc}</div>
+          {statusText && <div style={{ color: statusColor, fontSize: 12 }}>{statusText}</div>}
+          <button disabled={busy} onClick={() => void signInWithGoogle()} style={{ ...btn(true), flex: "none", width: "100%", padding: "12px 10px", fontSize: 13.5 }}>
+            {strings.cloudSignInBtn}
+          </button>
+        </>
+      )}
+    </div>
   );
 };
 

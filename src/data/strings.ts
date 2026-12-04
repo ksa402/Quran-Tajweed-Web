@@ -164,6 +164,24 @@ export interface AppStrings {
   backupSectionDesc: string;
   backupExportBtn: string;
   backupImportBtn: string;
+  cloudSectionTitle: string;
+  cloudSectionDesc: string;
+  cloudSignInBtn: string;
+  cloudSignOutBtn: string;
+  cloudSyncNowBtn: string;
+  cloudSigningIn: string;
+  cloudSyncing: string;
+  cloudSyncedAt: (time: string) => string;
+  cloudErrorOffline: string;
+  cloudErrorGeneric: (code: string) => string;
+  cloudSignedOutNote: string;
+  settingsBack: string;
+  settingsGroupAccount: string;
+  settingsGroupDisplay: string;
+  settingsGroupReading: string;
+  settingsGroupVoice: string;
+  settingsGroupData: string;
+  settingsGroupAbout: string;
   backupExportSuccessToast: string;
   backupExportErrorToast: string;
   backupImportSuccessToast: (count: number) => string;
@@ -356,6 +374,24 @@ export const ArabicStrings: AppStrings = {
   backupSectionDesc: "حمّل موضع آخر قراءة وجميع العلامات المرجعية كملف XML بتاريخ ووقت الحفظ، أو استعدها في أي وقت.",
   backupExportBtn: "تحميل السجل (XML)",
   backupImportBtn: "استعادة من XML",
+  cloudSectionTitle: "الحساب والمزامنة السحابية",
+  cloudSectionDesc: "سجّل الدخول بحساب جوجل لمزامنة موضع آخر قراءة والعلامات المرجعية تلقائيًا بين الجوال والويب. تُحفظ نسخة XML خاصة بك فقط، ولا يراها أحد غيرك.",
+  cloudSignInBtn: "تسجيل الدخول بحساب جوجل",
+  cloudSignOutBtn: "تسجيل الخروج",
+  cloudSyncNowBtn: "مزامنة الآن",
+  cloudSigningIn: "جارٍ تسجيل الدخول...",
+  cloudSyncing: "جارٍ المزامنة...",
+  cloudSyncedAt: (time) => `تمت المزامنة ${time}`,
+  cloudErrorOffline: "لا يوجد اتصال بالإنترنت. ستُعاد المزامنة تلقائيًا عند عودته.",
+  cloudErrorGeneric: (code) => `تعذّرت المزامنة (${code})`,
+  cloudSignedOutNote: "بياناتك تبقى على هذا الجهاز حتى بعد تسجيل الخروج.",
+  settingsBack: "رجوع",
+  settingsGroupAccount: "الحساب",
+  settingsGroupDisplay: "المظهر واللغة",
+  settingsGroupReading: "القراءة",
+  settingsGroupVoice: "التلاوة الصوتية",
+  settingsGroupData: "البيانات والاستخدام دون إنترنت",
+  settingsGroupAbout: "حول التطبيق",
   backupExportSuccessToast: "تم حفظ سجل القراءة والعلامات المرجعية كملف XML بنجاح",
   backupExportErrorToast: "تعذّر حفظ ملف XML",
   backupImportSuccessToast: (count) => `تمت استعادة سجل القراءة (${toArabicDigits(count)} علامة مرجعية)`,
@@ -548,6 +584,24 @@ export const EnglishStrings: AppStrings = {
   backupSectionDesc: "Export your last reading position and all bookmarks as a timestamped XML file, or restore a saved backup.",
   backupExportBtn: "Export XML",
   backupImportBtn: "Restore XML",
+  cloudSectionTitle: "Account & Cloud Sync",
+  cloudSectionDesc: "Sign in with Google to keep your last reading position and bookmarks in sync between your phone and the web. Your XML backup is stored privately; only you can read it.",
+  cloudSignInBtn: "Sign in with Google",
+  cloudSignOutBtn: "Sign out",
+  cloudSyncNowBtn: "Sync now",
+  cloudSigningIn: "Signing in...",
+  cloudSyncing: "Syncing...",
+  cloudSyncedAt: (time) => `Synced ${time}`,
+  cloudErrorOffline: "You are offline. Sync will resume automatically when you reconnect.",
+  cloudErrorGeneric: (code) => `Sync failed (${code})`,
+  cloudSignedOutNote: "Your data stays on this device after you sign out.",
+  settingsBack: "Back",
+  settingsGroupAccount: "Account",
+  settingsGroupDisplay: "Appearance & language",
+  settingsGroupReading: "Reading",
+  settingsGroupVoice: "Voice recitation",
+  settingsGroupData: "Data & offline use",
+  settingsGroupAbout: "About",
   backupExportSuccessToast: "Reading history & bookmarks saved as XML",
   backupExportErrorToast: "Failed to save XML backup",
   backupImportSuccessToast: (count) => `Reading history restored (${count} bookmarks)`,
