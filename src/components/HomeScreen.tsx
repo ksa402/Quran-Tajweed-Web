@@ -310,13 +310,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <div
             style={{
               flex: 1,
+              minWidth: 0,
               display: "flex",
               alignItems: "center",
               gap: 8,
               borderRadius: 999,
               backgroundColor: colors.cardSurface,
               border: `1px solid ${searchQuery ? `${colors.accentEmerald}a6` : colors.cardBorder}`,
-              padding: "9px 14px",
+              padding: "9px 12px",
             }}
           >
             <span style={{ fontSize: 14, flexShrink: 0 }}>🔍</span>
@@ -708,30 +709,32 @@ const SurahCardRow: React.FC<{
     className="qt-card-hover"
     style={{
       width: "100%",
-      borderRadius: 22,
+      minWidth: 0,
+      overflow: "hidden",
+      borderRadius: 20,
       backgroundColor: colors.cardSurface,
       border: `1px solid ${colors.cardBorder}`,
-      padding: "12px 14px",
+      padding: "11px 12px",
       display: "flex",
       alignItems: "center",
       justifyContent: "space-between",
-      gap: 12,
+      gap: 8,
       textAlign: "start",
     }}
   >
-    <div style={{ display: "flex", alignItems: "center", gap: 14, flex: 1, minWidth: 0 }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 10, flex: 1, minWidth: 0 }}>
       <div
         style={{
-          width: 44,
-          height: 44,
-          borderRadius: 16,
+          width: 40,
+          height: 40,
+          borderRadius: 14,
           backgroundColor: `${colors.accentEmerald}24`,
           border: `1px solid ${colors.accentEmerald}73`,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
           color: colors.accentEmerald,
-          fontSize: 16,
+          fontSize: 15,
           fontWeight: 700,
           flexShrink: 0,
         }}
@@ -743,7 +746,7 @@ const SurahCardRow: React.FC<{
         <div
           style={{
             color: colors.textPrimary,
-            fontSize: 17,
+            fontSize: 16,
             fontWeight: 700,
             whiteSpace: "nowrap",
             overflow: "hidden",
@@ -752,7 +755,7 @@ const SurahCardRow: React.FC<{
         >
           {strings.surahTitlePrefix(strings.surahName(surah))}
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
           <span
             style={{
               borderRadius: 999,

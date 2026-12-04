@@ -37,14 +37,15 @@ export const QuickJumpModal: React.FC<QuickJumpModalProps> = ({
         style={{
           width: "100%",
           maxWidth: 520,
-          maxHeight: "82vh",
-          borderRadius: 28,
+          maxHeight: "calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))",
+          borderRadius: 24,
           backgroundColor: colors.cardSurface,
           border: `1px solid ${colors.cardBorder}`,
           padding: 16,
           display: "flex",
           flexDirection: "column",
           gap: 12,
+          overflow: "hidden",
           boxShadow: "0 20px 60px rgba(0,0,0,0.5)",
         }}
       >
@@ -92,11 +93,12 @@ export const QuickJumpModal: React.FC<QuickJumpModalProps> = ({
         />
 
         {/* Two Columns: Surahs + Verses */}
-        <div style={{ display: "flex", gap: 10, height: 340, minHeight: 200 }}>
+        <div style={{ display: "flex", gap: 10, flex: 1, minHeight: 180, maxHeight: 360, overflow: "hidden" }}>
           {/* Surahs Column */}
           <div
             style={{
               flex: 1.3,
+              minWidth: 0,
               borderRadius: 14,
               backgroundColor: colors.pillBackground,
               border: `1px solid ${colors.pillBorder}`,
@@ -149,6 +151,7 @@ export const QuickJumpModal: React.FC<QuickJumpModalProps> = ({
           <div
             style={{
               flex: 0.9,
+              minWidth: 0,
               borderRadius: 14,
               backgroundColor: colors.pillBackground,
               border: `1px solid ${colors.pillBorder}`,

@@ -27,6 +27,17 @@ export const App: React.FC = () => {
     quranRepo.isTajweedEnabled()
   );
   const [fontSizeSp, setFontSizeSp] = useState<number>(() => quranRepo.getFontSizeSp());
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
+    typeof window !== "undefined" ? window.innerWidth <= 768 : false
+  );
+  const maxFontSize = isMobileViewport ? 70 : 120;
+  const effectiveFontSize = Math.min(fontSizeSp, maxFontSize);
+
+  useEffect(() => {
+    const onResize = () => setIsMobileViewport(window.innerWidth <= 768);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
   const [autoScrollSpeed, setAutoScrollSpeed] = useState<number>(() =>
     quranRepo.getAutoScrollSpeed()
   );
@@ -313,10 +324,12 @@ export const App: React.FC = () => {
         <ContinuousReaderScreen
           surahId={activeSurahId}
           initialVerse={activeInitialVerse}
-          fontSizeSp={fontSizeSp}
+          fontSizeSp={effectiveFontSize}
+          maxFontSize={maxFontSize}
           onFontSizeChange={(newSize) => {
-            setFontSizeSp(newSize);
-            quranRepo.saveFontSizeSp(newSize);
+            const clamped = Math.max(18, Math.min(maxFontSize, newSize));
+            setFontSizeSp(clamped);
+            quranRepo.saveFontSizeSp(clamped);
           }}
           autoScrollSpeed={autoScrollSpeed}
           onAutoScrollSpeedChange={(newSpeed) => {
@@ -361,10 +374,12 @@ export const App: React.FC = () => {
             setIsTajweedEnabled(en);
             quranRepo.saveTajweedEnabled(en);
           }}
-          fontSizeSp={fontSizeSp}
+          fontSizeSp={effectiveFontSize}
+          maxFontSize={maxFontSize}
           onFontSizeChange={(sz) => {
-            setFontSizeSp(sz);
-            quranRepo.saveFontSizeSp(sz);
+            const clamped = Math.max(18, Math.min(maxFontSize, sz));
+            setFontSizeSp(clamped);
+            quranRepo.saveFontSizeSp(clamped);
           }}
           autoScrollSpeed={autoScrollSpeed}
           onAutoScrollSpeedChange={(spd) => {

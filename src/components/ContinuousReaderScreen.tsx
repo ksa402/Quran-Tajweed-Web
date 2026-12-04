@@ -18,6 +18,7 @@ interface ContinuousReaderScreenProps {
   surahId: number;
   initialVerse: number;
   fontSizeSp: number;
+  maxFontSize: number;
   onFontSizeChange: (size: number) => void;
   autoScrollSpeed: number;
   onAutoScrollSpeedChange: (speed: number) => void;
@@ -43,6 +44,7 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
   surahId,
   initialVerse,
   fontSizeSp,
+  maxFontSize,
   onFontSizeChange,
   autoScrollSpeed,
   onAutoScrollSpeedChange,
@@ -595,7 +597,7 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
           setAutoScrollActive((a) => !a);
         }
       } else if (e.key === "+" || e.key === "=") {
-        onFontSizeChange(Math.min(120, fontSizeSp + 2));
+        onFontSizeChange(Math.min(maxFontSize, fontSizeSp + 2));
       } else if (e.key === "-") {
         onFontSizeChange(Math.max(18, fontSizeSp - 2));
       }
@@ -608,11 +610,15 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
     controlsVisible,
     voiceFollowEnabled,
     fontSizeSp,
+    maxFontSize,
     onBackToHome,
     onFontSizeChange,
   ]);
 
+  const touchStartYRef = useRef<number | null>(null);
+
   // Scroll handler for virtualization + progressive 5-chunk prefetch + center-focal Ayah tracking
+  // NOTE: Controls are ONLY hidden by genuine user scroll gestures (wheel / touchmove), never by programmatic scroll!
   const handleScroll = useCallback(() => {
     const el = scrollContainerRef.current;
     if (!el) return;
@@ -628,12 +634,7 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
       }
     }
 
-    // Do NOT hide controls or overwrite tracked Ayah during programmatic font-size / layout reflows
     if (isLayoutTransitioningRef.current || centeredLines.length === 0) return;
-
-    if (!autoScrollActive && controlsVisible) {
-      setControlsVisible(false);
-    }
 
     const viewportCenterY = st + el.clientHeight * 0.5;
     if (viewportCenterY < headerHeightPx) {
@@ -648,7 +649,7 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
         setCurrentReadingVerseNumber(vNum);
       }
     }
-  }, [autoScrollActive, controlsVisible, requestedChunks, totalChunks, centeredLines, headerHeightPx, lineHeightPx]);
+  }, [requestedChunks, totalChunks, centeredLines, headerHeightPx, lineHeightPx]);
 
   // Virtual window calculation (overscan 10 lines above & below)
   const overscan = 10;
@@ -772,10 +773,28 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
       <div
         ref={scrollContainerRef}
         onScroll={handleScroll}
+        onWheel={() => {
+          if (!autoScrollActive && controlsVisible) setControlsVisible(false);
+        }}
+        onTouchStart={(e) => {
+          touchStartYRef.current = e.touches[0]?.clientY ?? null;
+        }}
+        onTouchMove={(e) => {
+          const startY = touchStartYRef.current;
+          const curY = e.touches[0]?.clientY;
+          if (startY !== null && curY !== undefined && Math.abs(curY - startY) > 14) {
+            if (!autoScrollActive && controlsVisible) setControlsVisible(false);
+            touchStartYRef.current = null;
+          }
+        }}
+        onTouchEnd={() => {
+          touchStartYRef.current = null;
+        }}
         style={{
           width: "100%",
           height: "100%",
           overflowY: "auto",
+          overflowX: "hidden",
           paddingTop: "calc(8px + env(safe-area-inset-top, 0px))",
           paddingLeft: "calc(12px + env(safe-area-inset-left, 0px))",
           paddingRight: "calc(12px + env(safe-area-inset-right, 0px))",
@@ -897,6 +916,7 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
               }}
               style={{
                 flex: 1,
+                minWidth: 0,
                 borderRadius: 999,
                 backgroundColor:
                   surahId > 1 ? `${colors.accentEmerald}1f` : colors.cardSurface,
@@ -904,9 +924,9 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
                   surahId > 1 ? `${colors.accentEmerald}73` : colors.cardBorder
                 }`,
                 color: surahId > 1 ? colors.accentEmerald : `${colors.textSubtle}66`,
-                fontSize: 14,
+                fontSize: 13.5,
                 fontWeight: 700,
-                padding: "14px 12px",
+                padding: "13px 10px",
                 whiteSpace: "nowrap",
                 overflow: "hidden",
                 textOverflow: "ellipsis",
@@ -927,6 +947,7 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
               }}
               style={{
                 flex: 1,
+                minWidth: 0,
                 borderRadius: 999,
                 backgroundColor:
                   surahId < 114 ? `${colors.accentEmerald}1f` : colors.cardSurface,
@@ -934,9 +955,9 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
                   surahId < 114 ? `${colors.accentEmerald}73` : colors.cardBorder
                 }`,
                 color: surahId < 114 ? colors.accentEmerald : `${colors.textSubtle}66`,
-                fontSize: 14,
+                fontSize: 13.5,
                 fontWeight: 700,
-                padding: "14px 12px",
+                padding: "13px 10px",
                 whiteSpace: "nowrap",
                 overflow: "hidden",
                 textOverflow: "ellipsis",
@@ -1145,19 +1166,23 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
             bottom: controlsVisible
               ? "calc(156px + env(safe-area-inset-bottom, 0px))"
               : "calc(20px + env(safe-area-inset-bottom, 0px))",
-            left: "50%",
-            transform: "translateX(-50%)",
+            left: 12,
+            right: 12,
+            margin: "0 auto",
+            width: "fit-content",
+            maxWidth: "calc(100vw - 24px)",
             zIndex: 46,
-            borderRadius: 999,
+            borderRadius: 24,
             backgroundColor: colors.cardSurface,
             border: `1.5px solid ${colors.accentEmerald}a6`,
-            padding: "10px 18px",
+            padding: "8px 14px",
             display: "flex",
+            flexWrap: "wrap",
             alignItems: "center",
-            gap: 14,
+            justifyContent: "center",
+            gap: 10,
             boxShadow: "0 10px 30px rgba(0,0,0,0.5)",
             transition: "bottom 0.2s ease",
-            maxWidth: "94vw",
           }}
         >
           <span
@@ -1233,19 +1258,20 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
         style={{
           position: "fixed",
           bottom: "calc(14px + env(safe-area-inset-bottom, 0px))",
-          left: "50%",
-          transform: controlsVisible ? "translate(-50%, 0)" : "translate(-50%, 140%)",
+          left: "calc(12px + env(safe-area-inset-left, 0px))",
+          right: "calc(12px + env(safe-area-inset-right, 0px))",
+          margin: "0 auto",
+          maxWidth: 480,
+          transform: controlsVisible ? "translateY(0)" : "translateY(140%)",
           opacity: controlsVisible ? 1 : 0,
           transition: "transform 0.22s ease, opacity 0.22s ease",
           pointerEvents: controlsVisible ? "auto" : "none",
           zIndex: 40,
-          width: "calc(100% - 24px)",
-          maxWidth: 480,
-          borderRadius: 26,
+          borderRadius: 24,
           backgroundColor: `${colors.cardSurface}f5`,
           backdropFilter: "blur(12px)",
           border: `1px solid ${colors.cardBorder}`,
-          padding: "10px 14px",
+          padding: "10px 12px",
           display: "flex",
           flexDirection: "column",
           gap: 8,
@@ -1256,9 +1282,10 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
         <div
           style={{
             display: "flex",
+            flexWrap: "wrap",
             alignItems: "center",
             justifyContent: "space-between",
-            gap: 8,
+            gap: 6,
           }}
         >
           {voiceFollowEnabled ? (
@@ -1465,7 +1492,7 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
 
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <button
-              onClick={() => onFontSizeChange(Math.min(120, fontSizeSp + 2))}
+              onClick={() => onFontSizeChange(Math.min(maxFontSize, fontSizeSp + 2))}
               style={{
                 color: colors.accentEmerald,
                 fontSize: 16,

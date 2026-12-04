@@ -18,6 +18,7 @@ interface SettingsModalProps {
   isTajweedEnabled: boolean;
   onTajweedEnabledChange: (enabled: boolean) => void;
   fontSizeSp: number;
+  maxFontSize: number;
   onFontSizeChange: (size: number) => void;
   autoScrollSpeed: number;
   onAutoScrollSpeedChange: (speed: number) => void;
@@ -47,6 +48,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   isTajweedEnabled,
   onTajweedEnabledChange,
   fontSizeSp,
+  maxFontSize,
   onFontSizeChange,
   autoScrollSpeed,
   onAutoScrollSpeedChange,
@@ -108,8 +110,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           style={{
             width: "100%",
             maxWidth: 520,
-            height: "86vh",
-            borderRadius: 28,
+            height: "100%",
+            maxHeight: "calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))",
+            borderRadius: 24,
             backgroundColor: colors.cardSurface,
             border: `1px solid ${colors.cardBorder}`,
             display: "flex",
@@ -387,7 +390,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       type="range"
                       className="qt-slider"
                       min={18}
-                      max={120}
+                      max={maxFontSize}
                       step={1}
                       value={fontSizeSp}
                       onChange={(e) => onFontSizeChange(Number(e.target.value))}
@@ -396,7 +399,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <CircleStepBtn
                     label="+"
                     colors={colors}
-                    onClick={() => onFontSizeChange(Math.min(120, fontSizeSp + 2))}
+                    onClick={() => onFontSizeChange(Math.min(maxFontSize, fontSizeSp + 2))}
                   />
                 </div>
               </div>
@@ -1026,8 +1029,9 @@ const TajweedGuideModal: React.FC<{
       style={{
         width: "100%",
         maxWidth: 480,
-        height: "82vh",
-        borderRadius: 26,
+        height: "100%",
+        maxHeight: "calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))",
+        borderRadius: 24,
         backgroundColor: colors.cardSurface,
         border: `1px solid ${colors.cardBorder}`,
         display: "flex",
