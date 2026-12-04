@@ -179,7 +179,6 @@ export const ReadingHistoryPage: React.FC<Props> = ({ strings, colors, refreshKe
               const multi = s.parts.length > 1;
               const open = multi && expanded.has(key);
               const toggle = () => {
-                if (!multi) return onOpen(s.surah, s.from);
                 setExpanded((prev) => {
                   const n = new Set(prev);
                   if (n.has(key)) n.delete(key);
@@ -187,6 +186,8 @@ export const ReadingHistoryPage: React.FC<Props> = ({ strings, colors, refreshKe
                   return n;
                 });
               };
+              // Opening a record goes to the last ayah the reader stopped at (for a joined card: in its latest reading).
+              const openAtStop = () => onOpen(s.surah, multi ? [...s.parts].sort((a, b) => b.startMs - a.startMs)[0].to : s.to);
               const tags = s.sources.map(sourceName).filter(Boolean).join(" • ");
               const xBtn: React.CSSProperties = { width: 36, height: 36, borderRadius: "50%", color: colors.textSubtle, fontSize: 13, flexShrink: 0 };
               return (
@@ -207,9 +208,9 @@ export const ReadingHistoryPage: React.FC<Props> = ({ strings, colors, refreshKe
                     <div
                       role="button"
                       tabIndex={0}
-                      onClick={toggle}
+                      onClick={openAtStop}
                       onKeyDown={(e) => {
-                        if (e.key === "Enter") toggle();
+                        if (e.key === "Enter") openAtStop();
                       }}
                       className="qt-card-hover"
                       style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 6px 10px 14px", cursor: "pointer" }}
@@ -221,7 +222,13 @@ export const ReadingHistoryPage: React.FC<Props> = ({ strings, colors, refreshKe
                         {multi && (
                           // A clear chip: this card joins several readings, tap to see each one.
                           <div
+                            role="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggle();
+                            }}
                             style={{
+                              cursor: "pointer",
                               display: "inline-flex",
                               alignItems: "center",
                               gap: 6,
@@ -262,7 +269,7 @@ export const ReadingHistoryPage: React.FC<Props> = ({ strings, colors, refreshKe
                             key={part.id}
                             role="button"
                             tabIndex={0}
-                            onClick={() => onOpen(part.surah, part.from)}
+                            onClick={() => onOpen(part.surah, part.to)}
                             className="qt-card-hover"
                             style={{
                               display: "flex",
