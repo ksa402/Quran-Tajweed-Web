@@ -24,6 +24,7 @@ body,
   padding: 0;
   width: 100%;
   height: 100%;
+  height: 100dvh;
   background-color: var(--bg);
   color: var(--text);
   font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Noto Sans Arabic", "Tajawal", sans-serif;
@@ -199,7 +200,7 @@ input[type="range"].qt-slider::-moz-range-thumb {
 
 .qt-toast {
   position: fixed;
-  bottom: 24px;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 200;

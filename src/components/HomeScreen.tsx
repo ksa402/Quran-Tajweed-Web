@@ -111,7 +111,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           height: "100%",
           display: "flex",
           flexDirection: "column",
-          padding: "14px 14px 0 14px",
+          paddingTop: "calc(14px + env(safe-area-inset-top, 0px))",
+          paddingLeft: "calc(14px + env(safe-area-inset-left, 0px))",
+          paddingRight: "calc(14px + env(safe-area-inset-right, 0px))",
+          paddingBottom: 0,
         }}
       >
         {/* Top App Bar */}
@@ -425,7 +428,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             flex: 1,
             overflowY: "auto",
             paddingTop: 4,
-            paddingBottom: 32,
+            paddingBottom: "calc(32px + env(safe-area-inset-bottom, 0px))",
             display: "flex",
             flexDirection: "column",
             gap: 8,

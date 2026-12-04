@@ -127,10 +127,19 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
 
   const toggleFullscreen = useCallback(async () => {
     try {
-      if (document.fullscreenElement) {
-        await document.exitFullscreen();
+      const doc = document as Document & {
+        webkitFullscreenElement?: Element | null;
+        webkitExitFullscreen?: () => Promise<void>;
+      };
+      const el = document.documentElement as HTMLElement & {
+        webkitRequestFullscreen?: () => Promise<void>;
+      };
+      if (doc.fullscreenElement || doc.webkitFullscreenElement) {
+        if (doc.exitFullscreen) await doc.exitFullscreen();
+        else if (doc.webkitExitFullscreen) await doc.webkitExitFullscreen();
       } else {
-        await document.documentElement.requestFullscreen();
+        if (el.requestFullscreen) await el.requestFullscreen();
+        else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
       }
     } catch {
       // Ignore if browser blocks fullscreen
@@ -610,10 +619,6 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
     const st = el.scrollTop;
     setScrollTop(st);
 
-    if (!autoScrollActive && controlsVisible) {
-      setControlsVisible(false);
-    }
-
     // Automatically prefetch next chunk before the user reaches the end of currently loaded lines
     if (requestedChunks < totalChunks) {
       const remainingPx = el.scrollHeight - (st + el.clientHeight);
@@ -623,7 +628,12 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
       }
     }
 
+    // Do NOT hide controls or overwrite tracked Ayah during programmatic font-size / layout reflows
     if (isLayoutTransitioningRef.current || centeredLines.length === 0) return;
+
+    if (!autoScrollActive && controlsVisible) {
+      setControlsVisible(false);
+    }
 
     const viewportCenterY = st + el.clientHeight * 0.5;
     if (viewportCenterY < headerHeightPx) {
@@ -766,7 +776,10 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
           width: "100%",
           height: "100%",
           overflowY: "auto",
-          padding: "8px 12px 160px 12px",
+          paddingTop: "calc(8px + env(safe-area-inset-top, 0px))",
+          paddingLeft: "calc(12px + env(safe-area-inset-left, 0px))",
+          paddingRight: "calc(12px + env(safe-area-inset-right, 0px))",
+          paddingBottom: "calc(160px + env(safe-area-inset-bottom, 0px))",
         }}
       >
         <div
@@ -964,7 +977,10 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
           style={{
             width: "100%",
             maxWidth: 860,
-            padding: "10px 14px",
+            paddingTop: "calc(10px + env(safe-area-inset-top, 0px))",
+            paddingBottom: 10,
+            paddingLeft: "calc(14px + env(safe-area-inset-left, 0px))",
+            paddingRight: "calc(14px + env(safe-area-inset-right, 0px))",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -1063,7 +1079,9 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
           dir={strings.isArabic ? "rtl" : "ltr"}
           style={{
             position: "fixed",
-            top: controlsVisible ? 74 : 12,
+            top: controlsVisible
+              ? "calc(74px + env(safe-area-inset-top, 0px))"
+              : "calc(12px + env(safe-area-inset-top, 0px))",
             left: "50%",
             transform: "translateX(-50%)",
             zIndex: 45,
@@ -1124,7 +1142,9 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
           dir={strings.isArabic ? "rtl" : "ltr"}
           style={{
             position: "fixed",
-            bottom: controlsVisible ? 156 : 20,
+            bottom: controlsVisible
+              ? "calc(156px + env(safe-area-inset-bottom, 0px))"
+              : "calc(20px + env(safe-area-inset-bottom, 0px))",
             left: "50%",
             transform: "translateX(-50%)",
             zIndex: 46,
@@ -1212,7 +1232,7 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
         dir="rtl"
         style={{
           position: "fixed",
-          bottom: 14,
+          bottom: "calc(14px + env(safe-area-inset-bottom, 0px))",
           left: "50%",
           transform: controlsVisible ? "translate(-50%, 0)" : "translate(-50%, 140%)",
           opacity: controlsVisible ? 1 : 0,
