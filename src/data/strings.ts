@@ -153,6 +153,8 @@ export interface AppStrings {
   voiceHighlightOpacityTitle: string;
   voiceVibrateToggleTitle: string;
   voiceVibrateToggleDesc: string;
+  voiceAutoPageTitle: string;
+  voiceAutoPageDesc: string;
   voiceVibrateStrengthTitle: string;
   voiceLegendTrack: string;
   voiceLegendSkip: string;
@@ -382,6 +384,8 @@ export const ArabicStrings: AppStrings = {
   voiceClearMistakes: "مسح",
   voiceHighlightOpacityTitle: "شفافية التظليل (المتتبع والأخطاء)",
   voiceVibrateToggleTitle: "اهتزاز عند الخطأ أو التجاوز",
+  voiceAutoPageTitle: "الانتقال التلقائي للصفحة التالية",
+  voiceAutoPageDesc: "عند قراءة آخر كلمة أو كلمتين من الصفحة بالمايك، تنتقل الشاشة تلقائياً إلى بداية الصفحة التالية",
   voiceVibrateToggleDesc: "يهتز الجهاز تلقائياً عند نطق كلمة خطأ أو تجاوز كلمة أو آية",
   voiceVibrateStrengthTitle: "قوة الاهتزاز",
   voiceLegendTrack: "موضع القراءة",
@@ -612,6 +616,8 @@ export const EnglishStrings: AppStrings = {
   voiceClearMistakes: "Clear",
   voiceHighlightOpacityTitle: "Highlight Opacity (Tracker & Alerts)",
   voiceVibrateToggleTitle: "Vibrate on Mistake or Skip",
+  voiceAutoPageTitle: "Auto-advance to the next page",
+  voiceAutoPageDesc: "When you recite the last word or two of a page by voice, the screen moves to the start of the next page",
   voiceVibrateToggleDesc: "Gently vibrate when a word is mispronounced or skipped",
   voiceVibrateStrengthTitle: "Vibration Strength",
   voiceLegendTrack: "Reading",

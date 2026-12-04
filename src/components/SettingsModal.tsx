@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { quranRepo } from "../data/quranRepository";
 import type { AppLanguageCode, AppStrings } from "../data/strings";
 import {
   APP_THEMES,
@@ -72,6 +73,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const tilawaState = useTilawaState();
   const offlineState = useOfflineState();
   const [showTajweedGuide, setShowTajweedGuide] = useState(false);
+  const [autoNextPage, setAutoNextPage] = useState(() => quranRepo.isAutoNextPageEnabled());
 
   useEffect(() => {
     tilawaEngine.refreshModelStatus();
@@ -650,6 +652,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   ))}
                 </div>
               </div>
+
+              <div style={dividerStyle} />
+
+              <ToggleRow
+                title={strings.voiceAutoPageTitle}
+                desc={strings.voiceAutoPageDesc}
+                checked={autoNextPage}
+                disabled={false}
+                colors={colors}
+                onToggle={() => {
+                  quranRepo.saveAutoNextPageEnabled(!autoNextPage);
+                  setAutoNextPage(!autoNextPage);
+                }}
+              />
 
               <div style={dividerStyle} />
 
