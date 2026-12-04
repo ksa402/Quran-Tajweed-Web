@@ -50,7 +50,7 @@ export interface LastReadPosition {
 }
 
 const STORAGE_PREFIX = "quran_tajweed_web_";
-const APP_VERSION = "2.10.2";
+const APP_VERSION = "2.10.3";
 const TOMBSTONE_MAX_AGE_MS = 90 * 24 * 3600 * 1000;
 const BASE_URL = import.meta.env.BASE_URL;
 
@@ -451,13 +451,13 @@ class QuranRepository {
     this.setItem("voice_highlight_opacity", String(Math.max(0.15, Math.min(1.0, opacity))));
   }
 
-  /** While following the voice: when the reader reaches the last words of a Mushaf page, show the next page (on by default). */
-  isAutoNextPageEnabled(): boolean {
-    return this.getItem("voice_auto_next_page") !== "false";
+  /** While following the voice: when the reader reaches the last words of the surah, open the next surah (on by default). */
+  isAutoNextSurahEnabled(): boolean {
+    return this.getItem("voice_auto_next_surah") !== "false";
   }
 
-  saveAutoNextPageEnabled(enabled: boolean): void {
-    this.setItem("voice_auto_next_page", enabled ? "true" : "false");
+  saveAutoNextSurahEnabled(enabled: boolean): void {
+    this.setItem("voice_auto_next_surah", enabled ? "true" : "false");
   }
 
   isVoiceVibrateEnabled(): boolean {

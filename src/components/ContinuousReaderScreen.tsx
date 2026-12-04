@@ -166,8 +166,7 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
 
   // Voice tracking refs & state
   const lastVoiceScrolledLineRef = useRef(-1);
-  const pageJumpedToRef = useRef(-1);
-  const pageAnchoredRef = useRef(false);
+  const autoAdvancedRef = useRef(false);
   const lastLockedPosRef = useRef<TilawaWordPosition | null>(null);
   const [jumpedSkippedWords, setJumpedSkippedWords] = useState<Record<string, string>>({});
   const vibratedMistakeIdsRef = useRef<Set<string>>(new Set());
@@ -194,8 +193,7 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
     pendingJumpVerseRef.current = null;
     initialScrollDoneRef.current = false;
     lastVoiceScrolledLineRef.current = -1;
-    pageJumpedToRef.current = -1;
-    pageAnchoredRef.current = false;
+    autoAdvancedRef.current = false;
     lastLockedPosRef.current = null;
     setJumpedSkippedWords({});
     vibratedMistakeIdsRef.current.clear();
@@ -490,6 +488,14 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
     if (!pos) return;
 
     if (pos.surah >= 1 && pos.surah <= 114 && pos.surah !== surahId) {
+      // Right after auto-advancing, the engine may still report the last word of the previous surah: stay in the new one.
+      if (
+        quranRepo.isAutoNextSurahEnabled() &&
+        pos.surah === surahId - 1 &&
+        pos.ayah >= quranRepo.getVersesForSurah(pos.surah).length
+      ) {
+        return;
+      }
       if (tilawaState.isFreeMode && tilawaState.trackingState === "locked" && pos.ayah > 0) {
         const prev = lastLockedPosRef.current;
         const finishedCurrentSurah =
@@ -609,46 +615,27 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
       );
     }
 
-    // Auto-advance: on the last word or two of a Mushaf page, show the start of the next page at the top.
+    // Auto-advance: on the last word or two of the last ayah of the surah, open the next surah.
     const curVerse = verses.find((v) => v.verseNumber === pos.ayah);
-    const nextVerse = verses.find((v) => v.verseNumber === pos.ayah + 1);
-    const pageEndNext =
-      quranRepo.isAutoNextPageEnabled() &&
+    if (
+      quranRepo.isAutoNextSurahEnabled() &&
+      !autoAdvancedRef.current &&
       tilawaState.trackingState === "locked" &&
+      surahId < 114 &&
       curVerse &&
-      nextVerse &&
-      nextVerse.page > curVerse.page &&
+      pos.ayah === verses[verses.length - 1].verseNumber &&
       pos.word >= curVerse.words.length - 1
-        ? nextVerse.verseNumber
-        : null;
-    if (pageEndNext === null) pageJumpedToRef.current = -1;
-    if (pageEndNext !== null && pageJumpedToRef.current !== pageEndNext) {
-      const nextLineIdx = centeredLines.findIndex((line) => line.tokens.some((t) => t.verse.verseNumber === pageEndNext));
-      if (nextLineIdx >= 0) {
-        pageJumpedToRef.current = pageEndNext;
-        pageAnchoredRef.current = true;
-        lastVoiceScrolledLineRef.current = nextLineIdx;
-        setCurrentReadingVerseNumber(pos.ayah);
-        onSaveReadingPosition(surahId, pos.ayah);
-        const el = scrollContainerRef.current;
-        if (el) el.scrollTo({ top: Math.max(0, headerHeightPx + nextLineIdx * lineHeightPx - 8), behavior: "smooth" });
-        return;
-      }
+    ) {
+      autoAdvancedRef.current = true;
+      onSaveReadingPosition(surahId, pos.ayah);
+      onNavigateToSurah(surahId + 1, 1);
+      return;
     }
 
     if (targetLineIdx >= 0 && targetLineIdx !== lastVoiceScrolledLineRef.current) {
       lastVoiceScrolledLineRef.current = targetLineIdx;
       setCurrentReadingVerseNumber(pos.ayah);
       onSaveReadingPosition(surahId, pos.ayah);
-      // Right after a page change the new page stays put while the reader is still in its upper part.
-      if (pageAnchoredRef.current) {
-        const el = scrollContainerRef.current;
-        if (el) {
-          const lineTop = headerHeightPx + targetLineIdx * lineHeightPx - el.scrollTop;
-          if (lineTop >= 0 && lineTop + lineHeightPx <= containerHeight * 0.6) return;
-        }
-        pageAnchoredRef.current = false;
-      }
       scrollToLineIndex(targetLineIdx, "smooth", 0.28);
     }
   }, [
@@ -667,9 +654,6 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
     onSaveReadingPosition,
     scrollToLineIndex,
     triggerAlertVibrationIfEnabled,
-    headerHeightPx,
-    lineHeightPx,
-    containerHeight,
   ]);
 
   // Auto-fade latest alert after 4.5s

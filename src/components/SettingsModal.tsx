@@ -73,7 +73,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const tilawaState = useTilawaState();
   const offlineState = useOfflineState();
   const [showTajweedGuide, setShowTajweedGuide] = useState(false);
-  const [autoNextPage, setAutoNextPage] = useState(() => quranRepo.isAutoNextPageEnabled());
+  const [autoNextSurah, setAutoNextSurah] = useState(() => quranRepo.isAutoNextSurahEnabled());
 
   useEffect(() => {
     tilawaEngine.refreshModelStatus();
@@ -656,14 +656,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div style={dividerStyle} />
 
               <ToggleRow
-                title={strings.voiceAutoPageTitle}
-                desc={strings.voiceAutoPageDesc}
-                checked={autoNextPage}
+                title={strings.voiceAutoSurahTitle}
+                desc={strings.voiceAutoSurahDesc}
+                checked={autoNextSurah}
                 disabled={false}
                 colors={colors}
                 onToggle={() => {
-                  quranRepo.saveAutoNextPageEnabled(!autoNextPage);
-                  setAutoNextPage(!autoNextPage);
+                  quranRepo.saveAutoNextSurahEnabled(!autoNextSurah);
+                  setAutoNextSurah(!autoNextSurah);
                 }}
               />
 
