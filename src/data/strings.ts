@@ -173,6 +173,16 @@ export interface AppStrings {
   privacyPolicyOpenBtn: string;
   fullscreenEnterBtn: string;
   fullscreenExitBtn: string;
+  offlineSectionTitle: string;
+  offlineTitle: string;
+  offlineDesc: string;
+  offlineReady: string;
+  offlineDownloadBtn: string;
+  offlineDownloading: (pct: number, done: number, total: number) => string;
+  offlineDeleteBtn: string;
+  offlineInstallPwaBtn: string;
+  offlineNoInternetError: string;
+  offlineDownloadFailedError: string;
   formatNumber: (num: number) => string;
   surahName: (surah: SurahInfo) => string;
 }
@@ -354,6 +364,17 @@ export const ArabicStrings: AppStrings = {
   privacyPolicyOpenBtn: "عرض سياسة الخصوصية",
   fullscreenEnterBtn: "⛶ ملء الشاشة",
   fullscreenExitBtn: "⛶ إنهاء ملء الشاشة",
+  offlineSectionTitle: "العمل بدون إنترنت (تطبيق ويب متكامل)",
+  offlineTitle: "تنزيل المصحف الكامل على جهازك (604 صفحة)",
+  offlineDesc: "يحفظ كامل الموقع وجميع خطوط المصحف الـ 604 والبيانات محلياً، لتتمكن من فتح الموقع والقراءة بدون إنترنت تماماً.",
+  offlineReady: "المصحف الكامل محفوظ وجاهز — يعمل الموقع بالكامل بدون إنترنت ✓",
+  offlineDownloadBtn: "📥 تنزيل المصحف للعمل بدون إنترنت",
+  offlineDownloading: (pct, done, total) =>
+    `جاري حفظ المصحف... ${toArabicDigits(pct)}% (${toArabicDigits(done)}/${toArabicDigits(total)})`,
+  offlineDeleteBtn: "حذف النسخة المحفوظة",
+  offlineInstallPwaBtn: "📲 تثبيت على الشاشة الرئيسية",
+  offlineNoInternetError: "لا يوجد اتصال بالإنترنت. يرجى الاتصال لتنزيل المصحف مرة واحدة فقط.",
+  offlineDownloadFailedError: "تعذّر إكمال التنزيل. يمكنك الضغط مجدداً لاستكمال ما تبقى.",
   formatNumber: (num) => toArabicDigits(num),
   surahName: (surah) => surah.nameArabic,
 };
@@ -534,6 +555,16 @@ export const EnglishStrings: AppStrings = {
   privacyPolicyOpenBtn: "View Privacy Policy",
   fullscreenEnterBtn: "⛶ Fullscreen",
   fullscreenExitBtn: "⛶ Exit Fullscreen",
+  offlineSectionTitle: "Offline Access (Full Web App)",
+  offlineTitle: "Download Full Mushaf to Device (604 Pages)",
+  offlineDesc: "Saves the entire site, all 604 Madinah Mushaf fonts, and data locally so the whole site works 100% offline.",
+  offlineReady: "Full Mushaf saved & ready — entire site works 100% offline ✓",
+  offlineDownloadBtn: "📥 Download Mushaf for Offline Use",
+  offlineDownloading: (pct, done, total) => `Saving Mushaf... ${pct}% (${done}/${total})`,
+  offlineDeleteBtn: "Delete Offline Copy",
+  offlineInstallPwaBtn: "📲 Install to Home Screen",
+  offlineNoInternetError: "No internet connection. Connect once to save the Mushaf offline.",
+  offlineDownloadFailedError: "Download interrupted. Tap again to resume remaining files.",
   formatNumber: (num) => String(num),
   surahName: (surah) => ENGLISH_SURAH_NAMES[surah.id - 1] ?? surah.nameArabic,
 };

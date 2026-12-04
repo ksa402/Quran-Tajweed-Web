@@ -305,19 +305,22 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             gap: 8,
             marginBottom: 8,
             flexShrink: 0,
+            width: "100%",
+            minWidth: 0,
           }}
         >
           <div
             style={{
               flex: 1,
               minWidth: 0,
+              overflow: "hidden",
               display: "flex",
               alignItems: "center",
-              gap: 8,
+              gap: 6,
               borderRadius: 999,
               backgroundColor: colors.cardSurface,
               border: `1px solid ${searchQuery ? `${colors.accentEmerald}a6` : colors.cardBorder}`,
-              padding: "9px 12px",
+              padding: "9px 11px",
             }}
           >
             <span style={{ fontSize: 14, flexShrink: 0 }}>🔍</span>
@@ -328,13 +331,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               placeholder={strings.searchPlaceholder}
               style={{
                 flex: 1,
+                width: "100%",
+                minWidth: 0,
                 border: "none",
                 outline: "none",
                 background: "transparent",
                 color: colors.textPrimary,
-                fontSize: 14,
+                fontSize: 13.5,
                 fontWeight: 500,
-                minWidth: 0,
               }}
             />
             {searchQuery && (
@@ -370,15 +374,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 border: `${isDirectActive ? "1.5px" : "1px"} solid ${
                   isDirectActive ? colors.accentEmerald : `${colors.accentEmerald}8c`
                 }`,
-                padding: "10px 14px",
+                padding: "9px 11px",
                 display: "flex",
                 alignItems: "center",
-                gap: 6,
+                gap: 5,
                 color: colors.accentEmerald,
-                fontSize: 13,
+                fontSize: 12.5,
                 fontWeight: 700,
                 whiteSpace: "nowrap",
                 flexShrink: 0,
+                maxWidth: "46%",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
               }}
             >
               {isDirectActive && (

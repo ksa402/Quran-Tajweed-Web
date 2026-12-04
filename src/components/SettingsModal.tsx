@@ -7,6 +7,7 @@ import {
 } from "../data/themes";
 import type { AppThemeId, ThemeColors } from "../data/themes";
 import { tilawaEngine, useTilawaState } from "../engine/tilawaWebEngine";
+import { offlineManager, useOfflineState } from "../data/offlineManager";
 
 interface SettingsModalProps {
   strings: AppStrings;
@@ -68,10 +69,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onDismiss,
 }) => {
   const tilawaState = useTilawaState();
+  const offlineState = useOfflineState();
   const [showTajweedGuide, setShowTajweedGuide] = useState(false);
 
   useEffect(() => {
     tilawaEngine.refreshModelStatus();
+    offlineManager.refreshStatus();
   }, []);
 
   const sectionStyle: React.CSSProperties = {
@@ -709,6 +712,155 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                 </div>
               )}
+            </div>
+
+            {/* SECTION 3.7: OFFLINE MUSHAF DOWNLOAD (PWA) */}
+            <div style={sectionStyle}>
+              <div style={{ color: colors.accentEmerald, fontSize: 13, fontWeight: 700 }}>
+                {strings.offlineSectionTitle}
+              </div>
+
+              <div
+                style={{
+                  borderRadius: 12,
+                  backgroundColor: colors.cardSurface,
+                  border: `1px solid ${
+                    offlineState.isDownloaded ? `${colors.accentEmerald}73` : colors.cardBorder
+                  }`,
+                  padding: 12,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 8,
+                }}
+              >
+                <div style={{ color: colors.textPrimary, fontSize: 13.5, fontWeight: 700 }}>
+                  {strings.offlineTitle}
+                </div>
+                <div
+                  style={{
+                    color: offlineState.isDownloaded ? colors.accentEmerald : colors.textSubtle,
+                    fontSize: 11.5,
+                    lineHeight: 1.45,
+                  }}
+                >
+                  {offlineState.isDownloaded ? strings.offlineReady : strings.offlineDesc}
+                </div>
+
+                {offlineState.error && !offlineState.isDownloading && !offlineState.isDownloaded && (
+                  <div style={{ color: "#F87171", fontSize: 12, fontWeight: 500 }}>
+                    {offlineState.error === "NO_INTERNET"
+                      ? strings.offlineNoInternetError
+                      : strings.offlineDownloadFailedError}
+                  </div>
+                )}
+
+                {offlineState.isDownloading ? (
+                  <>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: 8,
+                      }}
+                    >
+                      <span style={{ color: colors.accentEmerald, fontSize: 12, fontWeight: 600 }}>
+                        {strings.offlineDownloading(
+                          Math.round(offlineState.progress * 100),
+                          offlineState.downloadedFiles,
+                          offlineState.totalFiles
+                        )}
+                      </span>
+                      <button
+                        onClick={() => offlineManager.cancelDownload()}
+                        style={{
+                          borderRadius: 10,
+                          backgroundColor: colors.pillBackground,
+                          border: `1px solid ${colors.cardBorder}`,
+                          color: colors.textSubtle,
+                          fontSize: 12,
+                          fontWeight: 700,
+                          padding: "5px 10px",
+                          flexShrink: 0,
+                        }}
+                      >
+                        {strings.voiceModelCancelBtn}
+                      </button>
+                    </div>
+                    <div
+                      style={{
+                        width: "100%",
+                        height: 6,
+                        borderRadius: 999,
+                        backgroundColor: colors.cardBorder,
+                        overflow: "hidden",
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: `${Math.round(offlineState.progress * 100)}%`,
+                          height: "100%",
+                          backgroundColor: colors.accentEmerald,
+                          transition: "width 0.15s ease",
+                        }}
+                      />
+                    </div>
+                  </>
+                ) : offlineState.isDownloaded ? (
+                  <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+                    <button
+                      onClick={() => offlineManager.deleteOfflineCache()}
+                      style={{
+                        borderRadius: 10,
+                        backgroundColor: "rgba(239, 68, 68, 0.14)",
+                        border: "1px solid rgba(239, 68, 68, 0.4)",
+                        color: "#F87171",
+                        fontSize: 12,
+                        fontWeight: 700,
+                        padding: "6px 12px",
+                      }}
+                    >
+                      {strings.offlineDeleteBtn}
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => offlineManager.downloadAllForOffline()}
+                    style={{
+                      width: "100%",
+                      borderRadius: 12,
+                      backgroundColor: `${colors.accentEmerald}2e`,
+                      border: `1px solid ${colors.accentEmerald}`,
+                      color: colors.accentEmerald,
+                      fontSize: 13,
+                      fontWeight: 700,
+                      padding: "10px 14px",
+                      textAlign: "center",
+                    }}
+                  >
+                    {strings.offlineDownloadBtn}
+                  </button>
+                )}
+
+                {offlineState.canInstallPwa && (
+                  <button
+                    onClick={() => offlineManager.promptInstallPwa()}
+                    style={{
+                      width: "100%",
+                      borderRadius: 12,
+                      backgroundColor: `${colors.accentGold}24`,
+                      border: `1px solid ${colors.accentGold}80`,
+                      color: colors.accentGold,
+                      fontSize: 13,
+                      fontWeight: 700,
+                      padding: "9px 14px",
+                      textAlign: "center",
+                    }}
+                  >
+                    {strings.offlineInstallPwaBtn}
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* SECTION 3.8: XML BACKUP */}
