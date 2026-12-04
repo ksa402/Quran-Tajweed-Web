@@ -10,10 +10,10 @@
 
 ## 📱 هل تريد تطبيق الأندرويد؟ / Want the Android App?
 
-يمكنك تحميل **تطبيق الأندرويد الأصلي** (يعمل 100% بدون إنترنت، متوفر عبر GitHub Releases و F-Droid / Obtainium / Google Play) من المستودع الرسمي للتطبيق:
+يمكنك تحميل **تطبيق الأندرويد الأصلي** (يعمل 100% بدون إنترنت، متوفر عبر GitHub Releases و Obtainium / Orion) من المستودع الرسمي للتطبيق:
 👉 **[تحميل تطبيق الأندرويد — Quran-Tajweed-Android](https://github.com/ksa402/Quran-Tajweed-Android)**
 
-You can download the **native Android application** (100% offline, available via GitHub Releases, F-Droid / Obtainium, and Google Play) from the official Android repository:
+You can download the **native Android application** (100% offline, available via GitHub Releases, Obtainium and Orion) from the official Android repository:
 👉 **[Download Android App — Quran-Tajweed-Android](https://github.com/ksa402/Quran-Tajweed-Android)**
 
 ---
@@ -26,7 +26,7 @@ You can download the **native Android application** (100% offline, available via
 - **متابعة التلاوة والتمرير بالصوت (ذكاء اصطناعي محلي في المتصفح):**
   - مدمج بمحرك **[Tilawa v2](https://github.com/yazinsai/tilawa)** الكامل (`tilawa-v2-full-c16-l128-int8`) ويعمل محلياً عبر `ONNX Runtime Web` (WebAssembly) — لا يتم رفع أو إرسال أي صوت للإنترنت.
   - يُحمَّل النموذج (65 MB) لمرة واحدة فقط من الإعدادات مع التحقق من بصمة SHA-256 ويُخزَّن محلياً في `Cache API` للعمل بدون إنترنت.
-  - يدعم **القراءة المباشرة** من الصفحة الرئيسية (يتعرف على السورة والآية وينقلك إليها تلقائياً مع قفل السورة)، و**التمرير التلقائي بالصوت كلمة بكلمة**، و**تنبيهات الأخطاء والتجاوز** (اختيارية)، وتخصيص شفافية التظليل والاهتزاز.
+  - يدعم **القراءة المباشرة** من الصفحة الرئيسية (يتعرف على السورة والآية وينقلك إليها تلقائياً مع قفل السورة)، و**التمرير التلقائي بالصوت كلمة بكلمة**، و**الانتقال التلقائي للسورة التالية** (مفعّل افتراضياً، بعد ثانية ونصف من آخر كلمة مع بقاء التتبع شغالاً)، و**تنبيهات الأخطاء والتجاوز** (اختيارية)، وتخصيص شفافية التظليل والاهتزاز.
 - **مصحف التجويد الملون والمصحف العادي:**
   - رسم عالي الدقة (HiDPI Canvas) لطبقات ألوان التجويد السبعة مع دليل تفاعلي للألوان، وإمكانية التبديل للمصحف العادي بلون موحد.
   - تحميل متدرج ذكي للسور الطويلة (5 أجزاء متتابعة) مع تمرير افتراضي فائق السرعة وتكبير خط فوري من `18` حتى `120` نقطة بعرض الشاشة الكامل.
@@ -52,7 +52,7 @@ A fast, web-native edition of **Quran Tajweed** for reading the Noble Quran with
 ### Key Features
 - **On-Device AI Voice Recitation Tracking:**
   - Powered by **[Tilawa v2](https://github.com/yazinsai/tilawa)** (`tilawa-v2-full-c16-l128-int8`) running locally via `ONNX Runtime Web` (WASM) with SHA-256 verification and `Cache API` offline persistence.
-  - Supports **Direct Recitation** from the Home screen, **word-by-word voice-driven scrolling**, optional **mistake & skip highlights**, highlight opacity control, and vibration alerts.
+  - Supports **Direct Recitation** from the Home screen, **word-by-word voice-driven scrolling**, **auto-advance to the next surah** (ON by default, 1.5 s after the last word, tracking stays on), optional **mistake & skip highlights**, highlight opacity control, and vibration alerts.
 - **Authentic Color-Coded Tajweed & Standard Mode:**
   - Crisp HiDPI HTML5 Canvas rendering of all 7 Tajweed rules + interactive Tajweed Color Guide, plus monochrome Standard Mushaf mode.
   - 5-chunk progressive loading for long Surahs + virtualized scrolling + instant full-width font scaling (`18–120 pt`).
@@ -80,17 +80,18 @@ npm run build    # Build production bundle into dist/
 
 ## ☁️ Cloud sync (Google account) / المزامنة السحابية
 
-Sign in with Google in **Settings → Account & Cloud Sync** to keep your last reading position, bookmarks and reading history in sync with the Android app.
-سجّل الدخول بحساب جوجل من **الإعدادات ← الحساب والمزامنة السحابية** لمزامنة آخر قراءة والعلامات المرجعية مع تطبيق الأندرويد.
+Sign in with Google in **Settings → Account & Cloud Sync** to keep your last reading position (kept per device), bookmarks and reading history in sync with the Android app.
+سجّل الدخول بحساب جوجل من **الإعدادات ← الحساب والمزامنة السحابية** لمزامنة آخر موضع (لكل جهاز) والعلامات المرجعية وسجل القراءة مع تطبيق الأندرويد.
 
-- The backup is the same XML as the file export, stored in one Firestore document per user (`users/{uid}`) that only that user can read or write (`firestore.rules`).
-- The newest change to each bookmark / the last-read position wins; removals sync too.
-- Firebase is loaded only after you tap sign-in, so the reader stays light for everyone else. It runs on the free Firebase (Spark) plan; no Analytics.
+- Sync is incremental and per record under `users/{uid}/sessions`, `/bookmarks` and `/devices`; only that user can read or write them (`firestore.rules`, with field validation). An old single `users/{uid}` XML document is imported once.
+- **Auto-sync** is ON by default: changes are pushed every 30 s while you read (and when the tab is hidden/closed) and pulled every minute. Turn it off to use **Sync now** manually.
+- The newest change to each record wins; removals sync too (kept as dated tombstones).
+- Firebase is loaded only after you sign in, so the reader stays light for everyone else. It runs on the free Firebase (Spark) plan; no Analytics.
 - Deploy rules: `firebase deploy --only firestore` (project `quran-tajweed-7e82f`).
 
 ## 🕘 Reading History / سجل القراءة
 
-The clock icon next to Settings opens the Reading History: the surah, verse range and date/time of each reading session are recorded automatically (a verse counts once it has been in front of you for ~3 seconds; each surah you jump to starts a new session). Independent of bookmarks and of the "last position" marker; stored in the XML backup and synced to the cloud.
+The clock icon next to Settings opens the Reading History: the surah, verse range and time of each reading session are recorded automatically (a verse counts once it has been in front of you for ~3 seconds). Sessions of the same surah on the same day whose verses connect are merged into one expandable card showing the latest reading time and where it was read (Android / Web); tapping a record opens it at the last verse read. The Continue card on the Home screen shows the last position on each device. Independent of bookmarks and of the "last position" marker; stored in the XML backup and synced to the cloud.
 
 ## 🧠 نموذج التتبع الصوتي والترخيص / Voice model & license
 
