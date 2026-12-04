@@ -1,3 +1,4 @@
+import { HistoryIcon } from "./ReadingHistoryPage";
 import React, { useEffect, useMemo, useState } from "react";
 import { quranRepo } from "../data/quranRepository";
 import type { BookmarkEntry, LastReadPosition, SurahInfo } from "../data/quranRepository";
@@ -15,6 +16,7 @@ interface HomeScreenProps {
   onOpenSurah: (surahId: number, initialVerse: number) => void;
   onOpenSurahFromVoice: (surahId: number, initialVerse: number) => void;
   onRemoveBookmark: (surahId: number, verseNumber: number) => void;
+  onOpenHistory: () => void;
   onOpenSettings: () => void;
   onShowToast: (msg: string) => void;
 }
@@ -28,6 +30,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenSurah,
   onOpenSurahFromVoice,
   onRemoveBookmark,
+  onOpenHistory,
   onOpenSettings,
   onShowToast,
 }) => {
@@ -159,18 +162,26 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             >
               {strings.appTitle}
             </div>
-            <div
-              style={{
-                color: colors.textSubtle,
-                fontSize: 12,
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-              }}
-            >
-              {isTajweedEnabled ? strings.subtitleTajweed : strings.subtitleNormal}
-            </div>
           </div>
+          <button
+            onClick={onOpenHistory}
+            aria-label={strings.historyTitle}
+            title={strings.historyTitle}
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: "50%",
+              backgroundColor: colors.pillBackground,
+              border: `1px solid ${colors.pillBorder}`,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              color: colors.textPrimary,
+              flexShrink: 0,
+            }}
+          >
+            <HistoryIcon size={21} />
+          </button>
           <button
             onClick={onOpenSettings}
             aria-label={strings.settingsTitle}

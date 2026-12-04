@@ -80,10 +80,14 @@ npm run build    # Build production bundle into dist/
 
 ## ☁️ Cloud sync (Google account) / المزامنة السحابية
 
-Sign in with Google in **Settings → Account & Cloud Sync** to keep your last reading position and bookmarks in sync with the Android app.
+Sign in with Google in **Settings → Account & Cloud Sync** to keep your last reading position, bookmarks and reading history in sync with the Android app.
 سجّل الدخول بحساب جوجل من **الإعدادات ← الحساب والمزامنة السحابية** لمزامنة آخر قراءة والعلامات المرجعية مع تطبيق الأندرويد.
 
 - The backup is the same XML as the file export, stored in one Firestore document per user (`users/{uid}`) that only that user can read or write (`firestore.rules`).
 - The newest change to each bookmark / the last-read position wins; removals sync too.
 - Firebase is loaded only after you tap sign-in, so the reader stays light for everyone else. It runs on the free Firebase (Spark) plan; no Analytics.
 - Deploy rules: `firebase deploy --only firestore` (project `quran-tajweed-7e82f`).
+
+## 🕘 Reading History / سجل القراءة
+
+The clock icon next to Settings opens the Reading History: the surah, verse range and date/time of each reading session are recorded automatically (a verse counts once it has been in front of you for ~3 seconds; each surah you jump to starts a new session). Independent of bookmarks and of the "last position" marker; stored in the XML backup and synced to the cloud.

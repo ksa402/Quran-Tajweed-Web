@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { quranRepo } from "../data/quranRepository";
+import { MIN_DWELL_MS } from "../data/readingLog";
 import type { BookmarkEntry, VerseData } from "../data/quranRepository";
 import { toArabicDigits } from "../data/strings";
 import type { AppStrings } from "../data/strings";
@@ -358,6 +359,16 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
     return () => window.clearTimeout(t);
   }, [surahId, currentReadingVerseNumber, onSaveReadingPosition]);
 
+  // Reading history: a verse that stays in front of the reader long enough counts as read
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      if (!isLayoutTransitioningRef.current) {
+        quranRepo.recordReading(surahId, currentReadingVerseNumber, topVerseRef.current);
+      }
+    }, MIN_DWELL_MS);
+    return () => window.clearTimeout(t);
+  }, [surahId, currentReadingVerseNumber]);
+
   // Smooth 60/120fps auto-scroll loop with sub-pixel accumulation (works at all speeds down to 0.25x!)
   useEffect(() => {
     if (!autoScrollActive) return;
@@ -631,6 +642,7 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
   ]);
 
   const touchStartYRef = useRef<number | null>(null);
+  const topVerseRef = useRef<number | null>(null);
 
   // Scroll handler for virtualization + progressive 5-chunk prefetch + center-focal Ayah tracking
   // NOTE: Controls are ONLY hidden by genuine user scroll gestures (wheel / touchmove), never by programmatic scroll!
@@ -650,6 +662,14 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
     }
 
     if (isLayoutTransitioningRef.current || centeredLines.length === 0) return;
+
+    // The topmost verse on screen: a reading session that starts here begins at it (the reader reads from the top).
+    if (st < headerHeightPx) {
+      topVerseRef.current = 1;
+    } else {
+      const topIdx = Math.max(0, Math.min(centeredLines.length - 1, Math.floor((st - headerHeightPx) / lineHeightPx)));
+      topVerseRef.current = centeredLines[topIdx]?.tokens[0]?.verse.verseNumber ?? null;
+    }
 
     const viewportCenterY = st + el.clientHeight * 0.5;
     if (viewportCenterY < headerHeightPx) {

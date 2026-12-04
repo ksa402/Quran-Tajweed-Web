@@ -182,6 +182,19 @@ export interface AppStrings {
   settingsGroupVoice: string;
   settingsGroupData: string;
   settingsGroupAbout: string;
+  historyTitle: string;
+  historySubtitle: string;
+  historyEmpty: string;
+  historyEmptyHint: string;
+  historyToday: string;
+  historyYesterday: string;
+  historyVerse: (n: number) => string;
+  historyVerseRange: (from: number, to: number) => string;
+  historyClearAll: string;
+  historyDelete: string;
+  historyClearConfirm: string;
+  historyClearYes: string;
+  historyCancel: string;
   backupExportSuccessToast: string;
   backupExportErrorToast: string;
   backupImportSuccessToast: (count: number) => string;
@@ -375,7 +388,7 @@ export const ArabicStrings: AppStrings = {
   backupExportBtn: "تحميل السجل (XML)",
   backupImportBtn: "استعادة من XML",
   cloudSectionTitle: "الحساب والمزامنة السحابية",
-  cloudSectionDesc: "سجّل الدخول بحساب جوجل لمزامنة موضع آخر قراءة والعلامات المرجعية تلقائيًا بين الجوال والويب. تُحفظ نسخة XML خاصة بك فقط، ولا يراها أحد غيرك.",
+  cloudSectionDesc: "سجّل الدخول بحساب جوجل لمزامنة موضع آخر قراءة والعلامات المرجعية وسجل القراءة تلقائيًا بين الجوال والويب. تُحفظ نسخة XML خاصة بك فقط، ولا يراها أحد غيرك.",
   cloudSignInBtn: "تسجيل الدخول بحساب جوجل",
   cloudSignOutBtn: "تسجيل الخروج",
   cloudSyncNowBtn: "مزامنة الآن",
@@ -392,12 +405,25 @@ export const ArabicStrings: AppStrings = {
   settingsGroupVoice: "التلاوة الصوتية",
   settingsGroupData: "البيانات والاستخدام دون إنترنت",
   settingsGroupAbout: "حول التطبيق",
+  historyTitle: "سجل القراءة",
+  historySubtitle: "ما قرأته وتواريخه، يُسجَّل تلقائيًا",
+  historyEmpty: "لا توجد قراءات مسجّلة بعد",
+  historyEmptyHint: "ابدأ القراءة وسيُسجَّل هنا تلقائيًا نطاق الآيات التي قرأتها وتاريخ ووقت كل جلسة، دون أي تدخل منك.",
+  historyToday: "اليوم",
+  historyYesterday: "أمس",
+  historyVerse: (n) => `الآية ${toArabicDigits(n)}`,
+  historyVerseRange: (a, b) => `الآيات ${toArabicDigits(a)} – ${toArabicDigits(b)}`,
+  historyClearAll: "مسح الكل",
+  historyDelete: "حذف هذه القراءة",
+  historyClearConfirm: "مسح كل سجل القراءة نهائيًا (على كل أجهزتك)؟",
+  historyClearYes: "مسح",
+  historyCancel: "إلغاء",
   backupExportSuccessToast: "تم حفظ سجل القراءة والعلامات المرجعية كملف XML بنجاح",
   backupExportErrorToast: "تعذّر حفظ ملف XML",
   backupImportSuccessToast: (count) => `تمت استعادة سجل القراءة (${toArabicDigits(count)} علامة مرجعية)`,
   backupImportErrorToast: "تعذّرت قراءة ملف XML أو أن الملف غير صالح",
   privacyPolicyTitle: "الخصوصية والسياسات",
-  privacyPolicyDesc: "صوتك لا يغادر جهازك أبدًا، ولا إعلانات ولا تتبع. المزامنة السحابية اختيارية: تحفظ فقط آخر قراءة والعلامات المرجعية في حسابك.",
+  privacyPolicyDesc: "صوتك لا يغادر جهازك أبدًا، ولا إعلانات ولا تتبع. المزامنة السحابية اختيارية: تحفظ فقط آخر قراءة والعلامات المرجعية وسجل القراءة في حسابك.",
   privacyPolicyOpenBtn: "عرض سياسة الخصوصية",
   fullscreenEnterBtn: "⛶ ملء الشاشة",
   fullscreenExitBtn: "⛶ إنهاء ملء الشاشة",
@@ -585,7 +611,7 @@ export const EnglishStrings: AppStrings = {
   backupExportBtn: "Export XML",
   backupImportBtn: "Restore XML",
   cloudSectionTitle: "Account & Cloud Sync",
-  cloudSectionDesc: "Sign in with Google to keep your last reading position and bookmarks in sync between your phone and the web. Your XML backup is stored privately; only you can read it.",
+  cloudSectionDesc: "Sign in with Google to keep your last reading position, bookmarks and reading history in sync between your phone and the web. Your XML backup is stored privately; only you can read it.",
   cloudSignInBtn: "Sign in with Google",
   cloudSignOutBtn: "Sign out",
   cloudSyncNowBtn: "Sync now",
@@ -602,12 +628,25 @@ export const EnglishStrings: AppStrings = {
   settingsGroupVoice: "Voice recitation",
   settingsGroupData: "Data & offline use",
   settingsGroupAbout: "About",
+  historyTitle: "Reading History",
+  historySubtitle: "What you read and when, recorded automatically",
+  historyEmpty: "No reading recorded yet",
+  historyEmptyHint: "Start reading and each session, with its verse range and exact date and time, is recorded here automatically.",
+  historyToday: "Today",
+  historyYesterday: "Yesterday",
+  historyVerse: (n) => `Ayah ${n}`,
+  historyVerseRange: (a, b) => `Ayahs ${a} – ${b}`,
+  historyClearAll: "Clear all",
+  historyDelete: "Delete this entry",
+  historyClearConfirm: "Permanently clear the whole reading history (on all your devices)?",
+  historyClearYes: "Clear",
+  historyCancel: "Cancel",
   backupExportSuccessToast: "Reading history & bookmarks saved as XML",
   backupExportErrorToast: "Failed to save XML backup",
   backupImportSuccessToast: (count) => `Reading history restored (${count} bookmarks)`,
   backupImportErrorToast: "Invalid or unreadable XML backup file",
   privacyPolicyTitle: "Privacy & Policies",
-  privacyPolicyDesc: "Your voice never leaves your device; no ads, no tracking. Cloud sync is optional and stores only your last reading position and bookmarks in your account.",
+  privacyPolicyDesc: "Your voice never leaves your device; no ads, no tracking. Cloud sync is optional and stores only your last reading position, bookmarks and reading history in your account.",
   privacyPolicyOpenBtn: "View Privacy Policy",
   fullscreenEnterBtn: "⛶ Fullscreen",
   fullscreenExitBtn: "⛶ Exit Fullscreen",

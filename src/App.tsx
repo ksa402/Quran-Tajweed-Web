@@ -13,6 +13,7 @@ import { tilawaEngine } from "./engine/tilawaWebEngine";
 import { HomeScreen } from "./components/HomeScreen";
 import { ContinuousReaderScreen } from "./components/ContinuousReaderScreen";
 import { SettingsModal } from "./components/SettingsModal";
+import { ReadingHistoryPage } from "./components/ReadingHistoryPage";
 import { startCloudSync } from "./data/cloudSync";
 
 export const App: React.FC = () => {
@@ -63,6 +64,8 @@ export const App: React.FC = () => {
   );
   const [bookmarks, setBookmarks] = useState<BookmarkEntry[]>(() => quranRepo.getBookmarks());
   const [showSettingsDialog, setShowSettingsDialog] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
 
   // Cloud sync: restore the Google sign-in (if any) and sync on start; refresh the screen when another device's data arrives.
   useEffect(() => {
@@ -70,20 +73,24 @@ export const App: React.FC = () => {
     return quranRepo.onRemoteApplied(() => {
       setLastRead(quranRepo.getLastReadPosition());
       setBookmarks(quranRepo.getBookmarks());
+      setHistoryRefreshKey((k) => k + 1);
     });
   }, []);
 
-  // Settings is a full page: the browser/phone Back button returns to the reader instead of leaving the app.
+  // Settings and the reading history are full pages: the browser/phone Back button closes them instead of leaving the app.
   useEffect(() => {
-    if (!showSettingsDialog) return;
+    if (!showSettingsDialog && !showHistory) return;
     window.history.pushState({ qtSettings: true }, "");
-    const onPop = () => setShowSettingsDialog(false);
+    const onPop = () => {
+      setShowSettingsDialog(false);
+      setShowHistory(false);
+    };
     window.addEventListener("popstate", onPop);
     return () => {
       window.removeEventListener("popstate", onPop);
       if (window.history.state?.qtSettings) window.history.back();
     };
-  }, [showSettingsDialog]);
+  }, [showSettingsDialog, showHistory]);
 
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -339,6 +346,7 @@ export const App: React.FC = () => {
           onOpenSurah={handleOpenSurah}
           onOpenSurahFromVoice={handleOpenSurahFromVoice}
           onRemoveBookmark={handleRemoveBookmark}
+          onOpenHistory={() => setShowHistory(true)}
           onOpenSettings={() => setShowSettingsDialog(true)}
           onShowToast={showToast}
         />
@@ -374,6 +382,19 @@ export const App: React.FC = () => {
           voiceVibrateStrength={voiceVibrateStrength}
           onVibrateAlert={triggerMistakeVibration}
           onShowToast={showToast}
+        />
+      )}
+
+      {showHistory && (
+        <ReadingHistoryPage
+          strings={strings}
+          colors={colors}
+          refreshKey={historyRefreshKey}
+          onOpen={(surahId, verse) => {
+            setShowHistory(false);
+            handleOpenSurah(surahId, verse);
+          }}
+          onDismiss={() => setShowHistory(false)}
         />
       )}
 

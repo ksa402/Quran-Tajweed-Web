@@ -7,7 +7,7 @@ service cloud.firestore {
       allow create, update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['xml', 'updatedAt'])
         && request.resource.data.xml is string
-        && request.resource.data.xml.size() < 200000
+        && request.resource.data.xml.size() < 900000
         && request.resource.data.updatedAt is timestamp;
     }
   }
