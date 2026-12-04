@@ -173,6 +173,7 @@ export interface AppStrings {
   privacyPolicyOpenBtn: string;
   fullscreenEnterBtn: string;
   fullscreenExitBtn: string;
+  fullscreenIosHint: string;
   offlineSectionTitle: string;
   offlineTitle: string;
   offlineDesc: string;
@@ -364,6 +365,7 @@ export const ArabicStrings: AppStrings = {
   privacyPolicyOpenBtn: "عرض سياسة الخصوصية",
   fullscreenEnterBtn: "⛶ ملء الشاشة",
   fullscreenExitBtn: "⛶ إنهاء ملء الشاشة",
+  fullscreenIosHint: "سفاري على الآيفون يمنع ملء الشاشة بالزر — اضغط المشاركة ثم «إضافة إلى الشاشة الرئيسية» للعرض بملء الشاشة",
   offlineSectionTitle: "العمل بدون إنترنت (تطبيق ويب متكامل)",
   offlineTitle: "تنزيل المصحف الكامل على جهازك (604 صفحة)",
   offlineDesc: "يحفظ كامل الموقع وجميع خطوط المصحف الـ 604 والبيانات محلياً، لتتمكن من فتح الموقع والقراءة بدون إنترنت تماماً.",
@@ -555,6 +557,7 @@ export const EnglishStrings: AppStrings = {
   privacyPolicyOpenBtn: "View Privacy Policy",
   fullscreenEnterBtn: "⛶ Fullscreen",
   fullscreenExitBtn: "⛶ Exit Fullscreen",
+  fullscreenIosHint: "iPhone Safari blocks fullscreen — tap Share → 'Add to Home Screen' for true fullscreen",
   offlineSectionTitle: "Offline Access (Full Web App)",
   offlineTitle: "Download Full Mushaf to Device (604 Pages)",
   offlineDesc: "Saves the entire site, all 604 Madinah Mushaf fonts, and data locally so the whole site works 100% offline.",

@@ -500,6 +500,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       className="qt-card-hover"
                       style={{
                         width: "100%",
+                        flexShrink: 0,
                         borderRadius: 16,
                         backgroundColor: colors.cardSurface,
                         border: `1px solid ${colors.cardBorder}`,
@@ -599,6 +600,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   className="qt-card-hover"
                   style={{
                     width: "100%",
+                    flexShrink: 0,
                     borderRadius: 16,
                     backgroundColor: colors.cardSurface,
                     border: `1px solid ${colors.cardBorder}`,
@@ -716,6 +718,7 @@ const SurahCardRow: React.FC<{
     className="qt-card-hover"
     style={{
       width: "100%",
+      flexShrink: 0,
       minWidth: 0,
       overflow: "hidden",
       borderRadius: 20,

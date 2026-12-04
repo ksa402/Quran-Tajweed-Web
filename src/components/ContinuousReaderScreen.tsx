@@ -117,14 +117,23 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
   const [showQuickJumpModal, setShowQuickJumpModal] = useState(false);
   const [autoScrollActive, setAutoScrollActive] = useState(false);
   const [currentReadingVerseNumber, setCurrentReadingVerseNumber] = useState(initialVerse);
-  const [isFullscreen, setIsFullscreen] = useState<boolean>(() =>
-    typeof document !== "undefined" ? Boolean(document.fullscreenElement) : false
-  );
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(() => {
+    if (typeof document === "undefined") return false;
+    const doc = document as Document & { webkitFullscreenElement?: Element | null };
+    return Boolean(doc.fullscreenElement || doc.webkitFullscreenElement);
+  });
 
   useEffect(() => {
-    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    const onFsChange = () => {
+      const doc = document as Document & { webkitFullscreenElement?: Element | null };
+      setIsFullscreen(Boolean(doc.fullscreenElement || doc.webkitFullscreenElement));
+    };
     document.addEventListener("fullscreenchange", onFsChange);
-    return () => document.removeEventListener("fullscreenchange", onFsChange);
+    document.addEventListener("webkitfullscreenchange", onFsChange);
+    return () => {
+      document.removeEventListener("fullscreenchange", onFsChange);
+      document.removeEventListener("webkitfullscreenchange", onFsChange);
+    };
   }, []);
 
   const toggleFullscreen = useCallback(async () => {
@@ -132,6 +141,7 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
       const doc = document as Document & {
         webkitFullscreenElement?: Element | null;
         webkitExitFullscreen?: () => Promise<void>;
+        webkitFullscreenEnabled?: boolean;
       };
       const el = document.documentElement as HTMLElement & {
         webkitRequestFullscreen?: () => Promise<void>;
@@ -139,14 +149,19 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
       if (doc.fullscreenElement || doc.webkitFullscreenElement) {
         if (doc.exitFullscreen) await doc.exitFullscreen();
         else if (doc.webkitExitFullscreen) await doc.webkitExitFullscreen();
+        return;
+      }
+      if (el.requestFullscreen) {
+        await el.requestFullscreen();
+      } else if (el.webkitRequestFullscreen) {
+        await el.webkitRequestFullscreen();
       } else {
-        if (el.requestFullscreen) await el.requestFullscreen();
-        else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+        onShowToast(strings.fullscreenIosHint);
       }
     } catch {
-      // Ignore if browser blocks fullscreen
+      onShowToast(strings.fullscreenIosHint);
     }
-  }, []);
+  }, [onShowToast, strings.fullscreenIosHint]);
 
   // Voice tracking refs & state
   const lastVoiceScrolledLineRef = useRef(-1);
