@@ -166,7 +166,6 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
 
   // Voice tracking refs & state
   const lastVoiceScrolledLineRef = useRef(-1);
-  const autoAdvancedRef = useRef(false);
   const lastLockedPosRef = useRef<TilawaWordPosition | null>(null);
   const [jumpedSkippedWords, setJumpedSkippedWords] = useState<Record<string, string>>({});
   const vibratedMistakeIdsRef = useRef<Set<string>>(new Set());
@@ -180,10 +179,12 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
   const prevWidthRef = useRef(containerWidth);
   const isLayoutTransitioningRef = useRef(false);
 
-  // Stop Surah-scoped voice listening when manually switching Surahs, keep Free Mode running
+  // Switching Surahs (by hand or automatically) keeps the voice tracker on: it restarts on the new Surah.
+  // (Free Mode keeps running by itself.)
   useEffect(() => {
-    if (tilawaState.isListening && !tilawaState.isFreeMode) {
-      tilawaEngine.stopListening();
+    if ((tilawaState.isListening || tilawaState.isInitializing) && !tilawaState.isFreeMode) {
+      const maxAyah = verses[verses.length - 1]?.verseNumber ?? surah.versesCount;
+      void tilawaEngine.startListening(surahId, Math.max(1, Math.min(maxAyah, initialVerse - 1)), maxAyah);
     }
     // Reset per-surah state
     setSelectedVerse(null);
@@ -193,7 +194,6 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
     pendingJumpVerseRef.current = null;
     initialScrollDoneRef.current = false;
     lastVoiceScrolledLineRef.current = -1;
-    autoAdvancedRef.current = false;
     lastLockedPosRef.current = null;
     setJumpedSkippedWords({});
     vibratedMistakeIdsRef.current.clear();
@@ -615,23 +615,6 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
       );
     }
 
-    // Auto-advance: on the last word or two of the last ayah of the surah, open the next surah.
-    const curVerse = verses.find((v) => v.verseNumber === pos.ayah);
-    if (
-      quranRepo.isAutoNextSurahEnabled() &&
-      !autoAdvancedRef.current &&
-      tilawaState.trackingState === "locked" &&
-      surahId < 114 &&
-      curVerse &&
-      pos.ayah === verses[verses.length - 1].verseNumber &&
-      pos.word >= curVerse.words.length - 1
-    ) {
-      autoAdvancedRef.current = true;
-      onSaveReadingPosition(surahId, pos.ayah);
-      onNavigateToSurah(surahId + 1, 1);
-      return;
-    }
-
     if (targetLineIdx >= 0 && targetLineIdx !== lastVoiceScrolledLineRef.current) {
       lastVoiceScrolledLineRef.current = targetLineIdx;
       setCurrentReadingVerseNumber(pos.ayah);
@@ -654,6 +637,31 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
     onSaveReadingPosition,
     scrollToLineIndex,
     triggerAlertVibrationIfEnabled,
+  ]);
+
+  // Auto-advance: after the last word or two of the last ayah of the surah, wait a moment (so the reader can finish
+  // the last word) and open the next surah. Every newly tracked word restarts the wait.
+  useEffect(() => {
+    const pos = tilawaState.activeWord;
+    if (!pos || !quranRepo.isAutoNextSurahEnabled()) return;
+    if (!tilawaState.isListening || tilawaState.isFreeMode || tilawaState.trackingState !== "locked") return;
+    if (surahId >= 114 || pos.surah !== surahId) return;
+    const curVerse = verses.find((v) => v.verseNumber === pos.ayah);
+    if (!curVerse || pos.ayah !== verses[verses.length - 1].verseNumber || pos.word < curVerse.words.length - 1) return;
+    const timer = window.setTimeout(() => {
+      onSaveReadingPosition(surahId, pos.ayah);
+      onNavigateToSurah(surahId + 1, 1);
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [
+    tilawaState.activeWord,
+    tilawaState.isListening,
+    tilawaState.isFreeMode,
+    tilawaState.trackingState,
+    surahId,
+    verses,
+    onSaveReadingPosition,
+    onNavigateToSurah,
   ]);
 
   // Auto-fade latest alert after 4.5s
