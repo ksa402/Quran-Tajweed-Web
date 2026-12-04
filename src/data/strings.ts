@@ -199,6 +199,7 @@ export interface AppStrings {
   historyYesterday: string;
   historyVerse: (n: number) => string;
   historyVerseRange: (from: number, to: number) => string;
+  historyParts: (n: number) => string;
   historyClearAll: string;
   historyDelete: string;
   historyClearConfirm: string;
@@ -431,6 +432,7 @@ export const ArabicStrings: AppStrings = {
   historyYesterday: "أمس",
   historyVerse: (n) => `الآية ${toArabicDigits(n)}`,
   historyVerseRange: (a, b) => `الآيات ${toArabicDigits(a)} – ${toArabicDigits(b)}`,
+  historyParts: (n) => (n === 2 ? "جلستا قراءة" : n >= 3 && n <= 10 ? `${toArabicDigits(n)} جلسات قراءة` : `${toArabicDigits(n)} جلسة قراءة`),
   historyClearAll: "مسح الكل",
   historyDelete: "حذف هذه القراءة",
   historyClearConfirm: "مسح كل سجل القراءة نهائيًا (على كل أجهزتك)؟",
@@ -663,6 +665,7 @@ export const EnglishStrings: AppStrings = {
   historyYesterday: "Yesterday",
   historyVerse: (n) => `Ayah ${n}`,
   historyVerseRange: (a, b) => `Ayahs ${a} – ${b}`,
+  historyParts: (n) => `${n} reading sessions`,
   historyClearAll: "Clear all",
   historyDelete: "Delete this entry",
   historyClearConfirm: "Permanently clear the whole reading history (on all your devices)?",

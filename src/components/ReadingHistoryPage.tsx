@@ -218,9 +218,29 @@ export const ReadingHistoryPage: React.FC<Props> = ({ strings, colors, refreshKe
                         <div style={{ color: colors.textPrimary, fontSize: 15, fontWeight: 700 }}>{strings.surahTitlePrefix(name)}</div>
                         <div style={{ color: colors.accentEmerald, fontSize: 13, fontWeight: 600 }}>{range}</div>
                         {tags && <div style={{ color: colors.textSubtle, fontSize: 11.5 }}>{tags}</div>}
+                        {multi && (
+                          // A clear chip: this card joins several readings, tap to see each one.
+                          <div
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 6,
+                              marginTop: 6,
+                              borderRadius: 10,
+                              backgroundColor: `${colors.accentEmerald}24`,
+                              border: `1px solid ${colors.accentEmerald}8c`,
+                              color: colors.accentEmerald,
+                              fontSize: 12,
+                              fontWeight: 700,
+                              padding: "4px 10px",
+                            }}
+                          >
+                            <span>{strings.historyParts(s.parts.length)}</span>
+                            <span>{open ? "▲" : "▼"}</span>
+                          </div>
+                        )}
                       </div>
                       <div style={{ color: colors.textSubtle, fontSize: 12, whiteSpace: "nowrap" }}>{timeText(s.startMs)}</div>
-                      {multi && <span style={{ color: colors.textSubtle, fontSize: 13 }}>{open ? "▴" : "▾"}</span>}
                       <button
                         aria-label={strings.historyDelete}
                         title={strings.historyDelete}
