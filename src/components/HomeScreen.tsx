@@ -831,7 +831,7 @@ const SurahCardRow: React.FC<{
           flex: 1,
           minWidth: 0,
           color: colors.textPrimary,
-          fontSize: 19.5,
+          fontSize: 16,
           fontWeight: 700,
           lineHeight: 1.3,
           whiteSpace: "nowrap",
