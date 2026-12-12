@@ -826,51 +826,20 @@ const SurahCardRow: React.FC<{
         {strings.formatNumber(surah.id)}
       </div>
 
-      <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
-        <div
-          style={{
-            color: colors.textPrimary,
-            fontSize: 16,
-            fontWeight: 700,
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-          }}
-        >
-          {strings.surahTitlePrefix(strings.surahName(surah))}
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
-          <span
-            style={{
-              borderRadius: 999,
-              backgroundColor: surah.isMeccan
-                ? `${colors.accentGold}29`
-                : `${colors.accentEmerald}29`,
-              border: `0.5px solid ${
-                surah.isMeccan ? `${colors.accentGold}66` : `${colors.accentEmerald}66`
-              }`,
-              color: surah.isMeccan ? colors.accentGold : colors.accentEmerald,
-              fontSize: 11,
-              fontWeight: 700,
-              padding: "2px 8px",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {surah.isMeccan ? strings.meccanLabel : strings.medinanLabel}
-          </span>
-          <span
-            style={{
-              color: colors.textSubtle,
-              fontSize: 12,
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-            }}
-          >
-            {strings.versesAndPageMeta(surah.versesCount, surah.startPage)}
-            {surah.startPage !== surah.endPage ? ` - ${strings.formatNumber(surah.endPage)}` : ""}
-          </span>
-        </div>
+      <div
+        style={{
+          flex: 1,
+          minWidth: 0,
+          color: colors.textPrimary,
+          fontSize: 19.5,
+          fontWeight: 700,
+          lineHeight: 1.3,
+          whiteSpace: "nowrap",
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+        }}
+      >
+        {strings.surahTitlePrefix(strings.surahName(surah))}
       </div>
     </div>
 
