@@ -9,6 +9,8 @@ export interface CenteredLineToken {
   isAyahEnd: boolean;
   offsetFromLineRight: number;
   widthPx: number;
+  /** How far the drawing sticks out to the right of where its text starts (part of widthPx). */
+  inkRightPx: number;
   wordIndex: number; // 1-based word index in verse, 0 for ayah end marker
   wordKey: string;
 }
@@ -19,6 +21,8 @@ export interface CenteredSurahLine {
   lineHeightPx: number;
   contentWidth: number;
   tokens: CenteredLineToken[];
+  /** Below 1 only when a single word is wider than the screen at the chosen font size. */
+  scale: number;
 }
 
 let measureCanvas: HTMLCanvasElement | null = null;
@@ -27,7 +31,14 @@ let measureCtx: CanvasRenderingContext2D | null = null;
 // Cache normalized glyph advance widths (width at 100px / 100) keyed by "page:text"
 // so font-size changes never re-run expensive canvas measureText calls!
 const BASE_MEASURE_PX = 100;
-const tokenUnitWidthCache = new Map<string, number>();
+/** A word's box at font size 1: its drawing, which is often wider than the advance width in the font. */
+interface UnitBox { width: number; inkRight: number }
+const tokenUnitBoxCache = new Map<string, UnitBox>();
+/** Overhangs up to this size (tails of و ر م under the next word) are ordinary: they only widen the line's margin. */
+const SMALL_OVERHANG_EM = 0.12;
+/** Waqf signs reach above, and low letters below, a line's height: the canvas is taller than the line by this much (in em). */
+const INK_ABOVE_EM = 0.32;
+const INK_BELOW_EM = 0.4;
 
 function getMeasureCtx(): CanvasRenderingContext2D {
   if (!measureCtx) {
@@ -37,29 +48,37 @@ function getMeasureCtx(): CanvasRenderingContext2D {
   return measureCtx;
 }
 
-function getTokenWidthPx(
+function getTokenBox(
   ctx: CanvasRenderingContext2D,
   page: number,
   text: string,
-  fontSizePx: number,
   currentFontPageRef: { page: number }
-): number {
+): UnitBox {
   const key = `${page}:${text}`;
-  let unitW = tokenUnitWidthCache.get(key);
-  if (unitW === undefined) {
+  let box = tokenUnitBoxCache.get(key);
+  if (box === undefined) {
     if (currentFontPageRef.page !== page) {
       currentFontPageRef.page = page;
       const family = quranRepo.getFontFamilyForId(page);
       ctx.font = `${BASE_MEASURE_PX}px "${family}"`;
     }
-    let tw = 0;
+    // Glyphs run right to left from the text's right edge (x = 0).
+    let pen = 0;
+    let inkLeft = 0;
+    let inkRight = 0;
     for (let i = 0; i < text.length; i++) {
-      tw += ctx.measureText(text[i]).width;
+      const m = ctx.measureText(text[i]);
+      pen -= m.width;
+      inkLeft = Math.min(inkLeft, pen - m.actualBoundingBoxLeft);
+      inkRight = Math.max(inkRight, pen + m.actualBoundingBoxRight);
     }
-    unitW = tw / BASE_MEASURE_PX;
-    tokenUnitWidthCache.set(key, unitW);
+    const small = SMALL_OVERHANG_EM * BASE_MEASURE_PX;
+    const left = pen - inkLeft > small ? inkLeft : pen;
+    const right = inkRight > small ? inkRight : 0;
+    box = { width: (right - left) / BASE_MEASURE_PX, inkRight: right / BASE_MEASURE_PX };
+    tokenUnitBoxCache.set(key, box);
   }
-  return unitW * fontSizePx;
+  return box;
 }
 
 function drawRoundedRect(
@@ -137,7 +156,7 @@ export function buildCenteredSurahLines(
   if (verses.length === 0) return [];
 
   const textSizePx = fontSizePx;
-  const horizontalMargin = 4;
+  const horizontalMargin = 2 + textSizePx * SMALL_OVERHANG_EM;
   const maxLineWidth = Math.max(120, availableWidthPx - horizontalMargin * 2);
   const wordGap = Math.max(5, textSizePx * 0.16);
   const lineHeightPx = textSizePx * 1.94;
@@ -149,6 +168,7 @@ export function buildCenteredSurahLines(
     text: string;
     isAyahEnd: boolean;
     widthPx: number;
+    inkRightPx: number;
     wordIndex: number;
   }
 
@@ -158,12 +178,12 @@ export function buildCenteredSurahLines(
   for (const v of verses) {
     for (let wIdx = 0; wIdx < v.words.length; wIdx++) {
       const w = v.words[wIdx];
-      const tw = getTokenWidthPx(ctx, v.page, w, textSizePx, fontPageRef);
-      rawTokens.push({ verse: v, text: w, isAyahEnd: false, widthPx: tw, wordIndex: wIdx + 1 });
+      const box = getTokenBox(ctx, v.page, w, fontPageRef);
+      rawTokens.push({ verse: v, text: w, isAyahEnd: false, widthPx: box.width * textSizePx, inkRightPx: box.inkRight * textSizePx, wordIndex: wIdx + 1 });
     }
     if (v.endGlyph.length > 0) {
-      const ew = getTokenWidthPx(ctx, v.page, v.endGlyph, textSizePx, fontPageRef);
-      rawTokens.push({ verse: v, text: v.endGlyph, isAyahEnd: true, widthPx: ew, wordIndex: 0 });
+      const box = getTokenBox(ctx, v.page, v.endGlyph, fontPageRef);
+      rawTokens.push({ verse: v, text: v.endGlyph, isAyahEnd: true, widthPx: box.width * textSizePx, inkRightPx: box.inkRight * textSizePx, wordIndex: 0 });
     }
   }
 
@@ -194,10 +214,10 @@ export function buildCenteredSurahLines(
       }
     }
 
-    const lineContentWidth = Math.min(
-      maxLineWidth,
-      totalWordsWidth + effectiveWordGap * Math.max(0, count - 1)
-    );
+    // Whatever the font size and the screen, nothing is drawn past the edge: what still does not fit is scaled down.
+    const naturalWidth = totalWordsWidth + effectiveWordGap * Math.max(0, count - 1);
+    const scale = Math.min(1, maxLineWidth / naturalWidth);
+    const lineContentWidth = naturalWidth * scale;
 
     const placedTokens: CenteredLineToken[] = [];
     let currentOffset = 0;
@@ -207,8 +227,9 @@ export function buildCenteredSurahLines(
         verse: rt.verse,
         text: rt.text,
         isAyahEnd: rt.isAyahEnd,
-        offsetFromLineRight: currentOffset,
-        widthPx: rt.widthPx,
+        offsetFromLineRight: currentOffset * scale,
+        widthPx: rt.widthPx * scale,
+        inkRightPx: rt.inkRightPx * scale,
         wordIndex: rt.wordIndex,
         wordKey: `${rt.verse.surahId}:${rt.verse.verseNumber}:${rt.wordIndex}`,
       });
@@ -221,6 +242,7 @@ export function buildCenteredSurahLines(
       lineHeightPx,
       contentWidth: lineContentWidth,
       tokens: placedTokens,
+      scale,
     });
   };
 
@@ -297,6 +319,8 @@ export const TajweedCenteredLineRow: React.FC<TajweedCenteredLineRowProps> = Rea
     const pointerDownPosRef = useRef<{ x: number; y: number } | null>(null);
 
     const rowHeight = Math.ceil(line.lineHeightPx);
+    const inkAbove = Math.ceil(fontSizePx * INK_ABOVE_EM);
+    const canvasHeight = inkAbove + rowHeight + Math.ceil(fontSizePx * INK_BELOW_EM);
 
     useEffect(() => {
       const canvas = canvasRef.current;
@@ -304,13 +328,12 @@ export const TajweedCenteredLineRow: React.FC<TajweedCenteredLineRowProps> = Rea
 
       const dpr = Math.min(window.devicePixelRatio || 1, 3);
       canvas.width = Math.round(widthPx * dpr);
-      canvas.height = Math.round(rowHeight * dpr);
+      canvas.height = Math.round(canvasHeight * dpr);
 
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
 
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, widthPx, rowHeight);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, inkAbove * dpr);
 
       const rowW = widthPx;
       const lineRightX = Math.max(
@@ -392,10 +415,10 @@ export const TajweedCenteredLineRow: React.FC<TajweedCenteredLineRowProps> = Rea
         drawColoredGlyphString(
           ctx,
           t.text,
-          tRight,
+          tRight - t.inkRightPx,
           baselineY,
           t.verse.page,
-          fontSizePx,
+          fontSizePx * line.scale,
           isDarkTheme,
           isTajweedEnabled
         );
@@ -404,6 +427,8 @@ export const TajweedCenteredLineRow: React.FC<TajweedCenteredLineRowProps> = Rea
       line,
       widthPx,
       rowHeight,
+      inkAbove,
+      canvasHeight,
       fontSizePx,
       selectedVerseKey,
       bookmarkedVerseNums,
@@ -456,12 +481,11 @@ export const TajweedCenteredLineRow: React.FC<TajweedCenteredLineRowProps> = Rea
     };
 
     return (
-      <canvas
-        ref={canvasRef}
+      <div
         style={{
+          position: "relative",
           width: "100%",
           height: `${rowHeight}px`,
-          display: "block",
           cursor: "pointer",
           touchAction: "pan-y",
           userSelect: "none",
@@ -509,7 +533,20 @@ export const TajweedCenteredLineRow: React.FC<TajweedCenteredLineRowProps> = Rea
           const { nearest } = getHitInfo(e.clientX);
           if (nearest) onLongPressVerse(nearest);
         }}
-      />
+      >
+        {/* Taller than the row, so signs that reach over the neighbouring lines are not cut; taps go to the row. */}
+        <canvas
+          ref={canvasRef}
+          style={{
+            position: "absolute",
+            top: `${-inkAbove}px`,
+            left: 0,
+            width: "100%",
+            height: `${canvasHeight}px`,
+            pointerEvents: "none",
+          }}
+        />
+      </div>
     );
   }
 );

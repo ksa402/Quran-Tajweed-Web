@@ -140,6 +140,7 @@ class TilawaWebEngine {
 
   private session: TilawaSession | null = null;
   private unsubSession: (() => void) | null = null;
+  private guard: RecitationGuard | null = null;
 
   private micStream: MediaStream | null = null;
   private audioCtx: AudioContext | null = null;
@@ -441,6 +442,7 @@ class TilawaWebEngine {
       );
       this.session = sess;
       const guard = new RecitationGuard(this.referenceIndex.words, { surah: surahId, phonemes: this.referenceIndex.phonemes });
+      this.guard = guard;
       this.unsubSession = sess.subscribe((ev) => this.handleGuardedEvent(guard, ev));
 
       await this.startMicCapture(sess);
@@ -489,6 +491,7 @@ class TilawaWebEngine {
       });
       this.session = sess;
       const guard = new RecitationGuard(this.referenceIndex.words, { surah: null, phonemes: this.referenceIndex.phonemes });
+      this.guard = guard;
       this.unsubSession = sess.subscribe((ev) => this.handleGuardedEvent(guard, ev));
 
       await this.startMicCapture(sess);
@@ -608,18 +611,21 @@ class TilawaWebEngine {
       }
       this.audioCtx = null;
     }
-    if (this.unsubSession) {
-      this.unsubSession();
-      this.unsubSession = null;
-    }
     if (this.session) {
       const s = this.session;
+      const off = this.unsubSession;
+      const guard = this.guard;
       this.session = null;
+      this.unsubSession = null;
+      this.guard = null;
+      // end() decides every open mistake (the last words before the reader stopped), so keep listening until it is done.
       try {
         await s.end();
       } catch {
         // ignore
       }
+      off?.();
+      for (const ev of guard?.end() ?? []) this.processEvent(ev);
       try {
         s.dispose();
       } catch {
