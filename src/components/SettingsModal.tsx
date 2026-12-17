@@ -8,6 +8,7 @@ import {
 } from "../data/themes";
 import type { AppThemeId, ThemeColors } from "../data/themes";
 import { tilawaEngine, useTilawaState } from "../engine/tilawaWebEngine";
+import { AUTO, modelLabel, sizeMb } from "../engine/modelCatalog";
 import { offlineManager, useOfflineState } from "../data/offlineManager";
 import { preloadCloud, setAutoSync, signInWithGoogle, signOutOfCloud, syncNow, useCloudSync } from "../data/cloudSync";
 
@@ -97,6 +98,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     backgroundColor: colors.cardBorder,
   };
 
+  const wantedModel = tilawaState.models.find((m) => m.id === tilawaState.selectedModel) ?? tilawaState.models[0];
+  const shownModel = tilawaState.installedModel ?? wantedModel;
   const canToggleVoice = tilawaState.isModelDownloaded;
   const canToggleMistakes = tilawaState.isModelDownloaded && voiceFollowEnabled;
   const canToggleVibrate =
@@ -460,7 +463,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 }}
               >
                 <div style={{ color: colors.textPrimary, fontSize: 13.5, fontWeight: 700 }}>
-                  {strings.voiceModelTitle}
+                  {strings.voiceModelTitle(modelLabel(shownModel), sizeMb(shownModel))}
                 </div>
                 <div
                   style={{
@@ -571,9 +574,49 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       textAlign: "center",
                     }}
                   >
-                    {strings.voiceModelDownloadBtn}
+                    {strings.voiceModelDownloadBtn(sizeMb(wantedModel))}
                   </button>
                 )}
+
+                {tilawaState.isUpdatingModel && (
+                  <div style={{ color: colors.accentEmerald, fontSize: 11.5, lineHeight: 1.45 }}>
+                    {strings.voiceModelUpdating(Math.round(tilawaState.downloadProgress * 100))}
+                  </div>
+                )}
+
+                {/* Version: automatic (newest) or one the reader picks */}
+                <div style={{ color: colors.textPrimary, fontSize: 12.5, fontWeight: 600 }}>
+                  {strings.voiceModelVersionTitle}
+                </div>
+                <div style={{ color: colors.textSubtle, fontSize: 11, lineHeight: 1.4 }}>
+                  {strings.voiceModelVersionDesc}
+                </div>
+                {[
+                  { id: AUTO, label: strings.voiceModelAuto(tilawaState.models[0].name) },
+                  ...tilawaState.models.map((m) => ({ id: m.id, label: `${m.name} • ${sizeMb(m)} MB` })),
+                ].map(({ id, label }) => {
+                  const on = tilawaState.selectedModel === id;
+                  return (
+                    <button
+                      key={id}
+                      aria-pressed={on}
+                      onClick={() => !on && tilawaEngine.selectModel(id)}
+                      style={{
+                        width: "100%",
+                        borderRadius: 12,
+                        backgroundColor: on ? `${colors.accentEmerald}2e` : colors.pillBackground,
+                        border: `1px solid ${on ? colors.accentEmerald : colors.cardBorder}`,
+                        color: on ? colors.accentEmerald : colors.textPrimary,
+                        fontSize: 12,
+                        fontWeight: on ? 700 : 500,
+                        padding: "9px 12px",
+                        textAlign: "start",
+                      }}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
               </div>
 
               <div style={dividerStyle} />

@@ -1244,7 +1244,7 @@ export const ContinuousReaderScreen: React.FC<ContinuousReaderScreenProps> = ({
             }}
           >
             {hasVoiceError
-              ? tilawaState.engineError
+              ? strings.voiceEngineFailed
               : tilawaState.isDownloadingModel
                 ? strings.voiceModelDownloading(Math.round(tilawaState.downloadProgress * 100))
                 : strings.voiceInitializing}

@@ -36,6 +36,10 @@ export const App: React.FC = () => {
   const effectiveFontSize = Math.min(fontSizeSp, maxFontSize);
 
   useEffect(() => {
+    void tilawaEngine.checkForNewModel();
+  }, []);
+
+  useEffect(() => {
     const onResize = () => setIsMobileViewport(window.innerWidth <= 768);
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
@@ -69,6 +73,10 @@ export const App: React.FC = () => {
   const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
 
   // Cloud sync: restore the Google sign-in (if any) and sync on start; refresh the screen when another device's data arrives.
+  useEffect(() => {
+    tilawaEngine.checkPronunciation = voiceMistakesEnabled;
+  }, [voiceMistakesEnabled]);
+
   useEffect(() => {
     void startCloudSync();
     return quranRepo.onRemoteApplied(() => {

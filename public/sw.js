@@ -24,6 +24,8 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // The voice models and their list: the app keeps the files itself, and the list must be fresh.
+  if (url.pathname.includes("/model/")) return;
 
   // Navigation requests (HTML): Network first, fallback to cached index.html when offline
   if (req.mode === "navigate") {

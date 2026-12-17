@@ -4,11 +4,15 @@ on:
   push:
     branches: ["main"]
   workflow_dispatch:
+  # Picks up new Tilawa versions (see models/models.json in the Android repository).
+  schedule:
+    - cron: "47 4 * * *"
 
 permissions:
   contents: read
   pages: write
   id-token: write
+  actions: write
 
 concurrency:
   group: "pages"
@@ -18,6 +22,11 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      - name: Keep the daily schedule on (GitHub stops it after 60 quiet days)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/deploy-pages.yml/enable" || true
+
       - name: Checkout
         uses: actions/checkout@v4
 
@@ -30,12 +39,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Fetch the voice model mirror (CC BY 4.0) so the site serves it itself
+      - name: Fetch the Tilawa models (list and backups live in the Android repository) so the site serves them itself
         run: |
           mkdir -p public/model
-          curl -fsSL --retry 5 --retry-delay 5 -o public/model/tilawa-v2-full-c16-l128-int8-v1.onnx             https://github.com/ksa402/Quran-Tajweed-Android/releases/download/model-v2-1/tilawa-v2-full-c16-l128-int8-1.onnx
-          echo "755f72bd74d7a1867823ad1a5849c04439454a0fbf571713a49168a01c157f8a  public/model/tilawa-v2-full-c16-l128-int8-v1.onnx" | sha256sum -c -
-          curl -fsSL -o public/model/NOTICE-MODEL.txt             https://github.com/ksa402/Quran-Tajweed-Android/releases/download/model-v2-1/NOTICE-MODEL.txt
+          curl -fsSL --retry 5 --retry-all-errors -o src/engine/models.json https://raw.githubusercontent.com/ksa402/Quran-Tajweed-Android/main/models/models.json
+          node scripts/fetch-models.mjs
 
       - name: Build for GitHub Pages
         env:

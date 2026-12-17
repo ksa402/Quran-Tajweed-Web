@@ -69,7 +69,7 @@ class OfflineMushafManager {
       `${base}assets/data/surahs.tsv`,
       `${base}assets/data/verses.tsv`,
       `${base}assets/data/colr_layers.bin`,
-      `${base}assets/tilawa/ref-v3.bin`,
+      `${base}assets/tilawa/ref-v3-2.bin`,
       `${base}assets/fonts/uthmani.ttf`,
       `${base}assets/fonts/surah_icons.ttf`,
       `${base}assets/fonts/bismillah.ttf`,

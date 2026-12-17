@@ -1,6 +1,6 @@
 # Quran Tajweed Web — القرآن الكريم بالتجويد الملون (نسخة الويب)
 
-> **Web-Native • On-Device AI Voice Tracking (Tilawa v2 Full via ONNX Runtime Web) • 604 Madinah Mushaf Fonts • 4 Eye-Comfort Themes • Arabic & English (RTL / LTR) • FOSS (MIT)**
+> **Web-Native • On-Device AI Voice Tracking (Tilawa v3 + v5 via ONNX Runtime Web) • 604 Madinah Mushaf Fonts • 4 Eye-Comfort Themes • Arabic & English (RTL / LTR) • FOSS (MIT)**
 
 - **🌐 جرب نسخة الويب مباشرة / Live Web App:** https://ksa402.github.io/Quran-Tajweed-Web/
 - **📱 تطبيق الأندرويد الرسمي / Official Android App:** https://github.com/ksa402/Quran-Tajweed-Android
@@ -20,12 +20,12 @@ You can download the **native Android application** (100% offline, available via
 
 ## العربية
 
-نسخة ويب كاملة ومبنية للويب أساساً لقراءة القرآن الكريم برسم المصحف الشريف (**604 خط أصلي من مجمع الملك فهد لطباعة المصحف الشريف**) مع تلوين أحكام التجويد السبعة بدقة عالية، وميزة **متابعة التلاوة والتمرير بالصوت عبر الذكاء الاصطناعي المحلي (`Tilawa v2 Full`)** داخل المتصفح مباشرة بدون إرسال أي صوت للخوادم.
+نسخة ويب كاملة ومبنية للويب أساساً لقراءة القرآن الكريم برسم المصحف الشريف (**604 خط أصلي من مجمع الملك فهد لطباعة المصحف الشريف**) مع تلوين أحكام التجويد السبعة بدقة عالية، وميزة **متابعة التلاوة والتمرير بالصوت عبر الذكاء الاصطناعي المحلي (`Tilawa v3 + v5`)** داخل المتصفح مباشرة بدون إرسال أي صوت للخوادم.
 
 ### المميزات الرئيسية
 - **متابعة التلاوة والتمرير بالصوت (ذكاء اصطناعي محلي في المتصفح):**
-  - مدمج بمحرك **[Tilawa v2](https://github.com/yazinsai/tilawa)** الكامل (`tilawa-v2-full-c16-l128-int8`) ويعمل محلياً عبر `ONNX Runtime Web` (WebAssembly) — لا يتم رفع أو إرسال أي صوت للإنترنت.
-  - يُحمَّل النموذج (65 MB) لمرة واحدة فقط من الإعدادات مع التحقق من بصمة SHA-256 ويُخزَّن محلياً في `Cache API` للعمل بدون إنترنت.
+  - مدمج بمحرك **[Tilawa](https://github.com/yazinsai/tilawa)** بآخر إصداراته (نموذج التتبع v3 ومدقّق الكلمات v5) ويعمل محلياً عبر `ONNX Runtime Web` (WebAssembly) — لا يتم رفع أو إرسال أي صوت للإنترنت.
+  - يُحمَّل النموذج (67 MB) لمرة واحدة فقط من الإعدادات مع التحقق من بصمة SHA-256 ويُخزَّن محلياً في `Cache API` للعمل بدون إنترنت.
   - يدعم **القراءة المباشرة** من الصفحة الرئيسية (يتعرف على السورة والآية وينقلك إليها تلقائياً مع قفل السورة)، و**التمرير التلقائي بالصوت كلمة بكلمة**، و**الانتقال التلقائي للسورة التالية** (مفعّل افتراضياً، بعد ثانية ونصف من آخر كلمة مع بقاء التتبع شغالاً)، و**تنبيهات الأخطاء والتجاوز** (اختيارية)، وتخصيص شفافية التظليل والاهتزاز.
 - **مصحف التجويد الملون والمصحف العادي:**
   - رسم عالي الدقة (HiDPI Canvas) لطبقات ألوان التجويد السبعة مع دليل تفاعلي للألوان، وإمكانية التبديل للمصحف العادي بلون موحد.
@@ -47,11 +47,11 @@ npm run build    # بناء نسخة الإنتاج في مجلد dist/
 
 ## English
 
-A fast, web-native edition of **Quran Tajweed** for reading the Noble Quran with authentic Madinah Mushaf calligraphy (**604 per-page King Fahd Complex fonts**), accurate **color-coded Tajweed** layers, and **on-device AI voice recitation tracking (`Tilawa v2 Full`)** running directly inside your browser via `ONNX Runtime Web` — zero audio ever leaves your device.
+A fast, web-native edition of **Quran Tajweed** for reading the Noble Quran with authentic Madinah Mushaf calligraphy (**604 per-page King Fahd Complex fonts**), accurate **color-coded Tajweed** layers, and **on-device AI voice recitation tracking (`Tilawa v3 + v5`)** running directly inside your browser via `ONNX Runtime Web` — zero audio ever leaves your device.
 
 ### Key Features
 - **On-Device AI Voice Recitation Tracking:**
-  - Powered by **[Tilawa v2](https://github.com/yazinsai/tilawa)** (`tilawa-v2-full-c16-l128-int8`) running locally via `ONNX Runtime Web` (WASM) with SHA-256 verification and `Cache API` offline persistence.
+  - Powered by the newest **[Tilawa](https://github.com/yazinsai/tilawa)** models (v3 tracker, v5 word verifier) running locally via `ONNX Runtime Web` (WASM) with SHA-256 verification and `Cache API` offline persistence.
   - Supports **Direct Recitation** from the Home screen, **word-by-word voice-driven scrolling**, **auto-advance to the next surah** (ON by default, 1.5 s after the last word, tracking stays on), optional **mistake & skip highlights**, highlight opacity control, and vibration alerts.
 - **Authentic Color-Coded Tajweed & Standard Mode:**
   - Crisp HiDPI HTML5 Canvas rendering of all 7 Tajweed rules + interactive Tajweed Color Guide, plus monochrome Standard Mushaf mode.
@@ -95,8 +95,6 @@ The clock icon next to Settings opens the Reading History: the surah, verse rang
 
 ## 🧠 نموذج التتبع الصوتي والترخيص / Voice model & license
 
-التطبيق والموقع يحمّلان نموذج **Tilawa v2** من نسخة منشورة في مستودعنا أولًا ([Release: model-v2-1](https://github.com/ksa402/Quran-Tajweed-Android/releases/tag/model-v2-1))، وإذا تعذّرت يرجعان إلى خادم tilawa.dev، مع التحقق من البصمة (SHA-256) دائمًا.
-The app and the website download the **Tilawa v2** model from a mirror release of this project first ([Release: model-v2-1](https://github.com/ksa402/Quran-Tajweed-Android/releases/tag/model-v2-1)) and fall back to tilawa.dev, always checking the SHA-256.
-
-- النموذج من مشروع [Tilawa](https://github.com/yazinsai/tilawa) (yazinsai). الأوزان بترخيص **CC BY 4.0** والكود MIT. النسخة غير معدّلة، والإشارة للمصدر وبياناته في `NOTICE-MODEL.txt` ضمن الإصدار.
-- The model is by the [Tilawa](https://github.com/yazinsai/tilawa) project (yazinsai): weights under **CC BY 4.0**, code MIT. The copy is unmodified; attribution and data credits are in `NOTICE-MODEL.txt` in the release.
+- الموقع يُنشر يوميًا مع آخر إصدارات [Tilawa](https://github.com/yazinsai/tilawa) المعتمدة في [مستودع الأندرويد](https://github.com/ksa402/Quran-Tajweed-Android) (`models/models.json`) ويقدّمها بنفسه. الافتراضي دائمًا آخر إصدار، ويمكن اختيار إصدار أقدم من الإعدادات ← إصدار النموذج.
+- The site is redeployed daily with the [Tilawa](https://github.com/yazinsai/tilawa) versions listed in the [Android repository](https://github.com/ksa402/Quran-Tajweed-Android) (`models/models.json`, where each new release is backed up and tested first) and serves the files itself. The newest is always the default; an older one can be picked in Settings → Model version.
+- Every download is checked against its SHA-256. v3 and v5 weights: **MIT**; v2 weights: **CC BY 4.0**; unmodified. See `model/NOTICE-MODEL.txt` and `model/LICENSE-TILAWA.txt` on the site.
